@@ -36,7 +36,7 @@ the TV. It uses the TV's local control protocol (SSAP, port 3001).
     <td align="center" valign="top" width="25%">
       <img src="docs/img/settings-en.png" alt="Settings" width="200"><br>
       <b>Settings</b><br>
-      <sub>TV address, language, start with Windows and pairing.</sub>
+      <sub>TV name and address, language, start with Windows and pairing.</sub>
     </td>
   </tr>
 </table>
@@ -59,6 +59,9 @@ the TV. It uses the TV's local control protocol (SSAP, port 3001).
   1920×1080 before sending; the original is not touched.
 - **Language:** English and Italian, selectable in Settings (follows Windows by default).
 - **TV discovery** on the network with guided pairing; optional start with Windows.
+- **Several TVs:** save more than one TV (for example at home and at the office), give each a
+  name and switch from the menu that opens on the panel title. At startup, if only one saved TV
+  is reachable, it is used; otherwise the last one used stays.
 
 ## First run
 
@@ -69,16 +72,22 @@ the TV. It uses the TV's local control protocol (SSAP, port 3001).
    (Open panel, Turn TV off, Quit).
 
 The TV must be on and on the same network as the PC. If discovery does not find it, enter the
-IP address by hand in **Settings**.
+IP address by hand with **Enter IP**. To add another TV later, click the panel title and choose
+**Add TV**.
+
+If pairing fails with “403 Pairing rejected: blacklisted certificate detected”, update to
+version 0.4.0 or later: recent webOS firmware rejects the signature that earlier versions sent.
 
 ## Where data and keys are stored
 
-- Configuration lives in `%APPDATA%\app.tvtray\config.json`: IP address, MAC address,
-  language and the pairing key.
+- Configuration lives in `%APPDATA%\app.tvtray\config.json`: the saved TVs (name, IP address,
+  MAC address and pairing key of each) and the language. Version 0.4.0 converts the single-TV
+  file of earlier versions by itself, keeping the pairing; earlier versions cannot read the new
+  format.
 - The pairing key is **encrypted with Windows data protection (DPAPI)**: it is valid only for your
   user on this PC. If you change user or PC you need to pair again.
-- No key is in the code or in the repository. “Unpair from this TV” in Settings erases the IP,
-  MAC and key.
+- No key is in the code or in the repository. “Remove this TV” in Settings erases its name,
+  IP, MAC and key.
 - To send images the app briefly opens a small HTTP server on the local network, at an
   unguessable address, and closes it after one hour or at the next send. Windows may ask you to
   allow firewall access.

@@ -144,9 +144,9 @@
         <div class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></span><h3 data-i18n="f1_t">Power and Wake-on-LAN</h3><p data-i18n="f1_p">Turn the TV off and back on from the PC. The MAC address is detected for you.</p></div>
         <div class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg></span><h3 data-i18n="f2_t">Volume, inputs, apps</h3><p data-i18n="f2_p">Volume and mute, switch HDMI inputs and launch installed apps from a list.</p></div>
         <div class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="8" r="1.5"/><path d="M10 14h4M10 18h4"/></svg></span><h3 data-i18n="f3_t">Keys, mouse and number pad</h3><p data-i18n="f3_p">Directional pad, a trackpad for the TV pointer, and digits to pick a channel by number.</p></div>
-        <div class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></span><h3 data-i18n="f4_t">Type with your keyboard</h3><p data-i18n="f4_p">Type into search boxes and login fields on the TV with the PC keyboard, paste included.</p></div>
+        <div class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></span><h3 data-i18n="f4_t">Keyboard and messages</h3><p data-i18n="f4_p">Type into search boxes and login fields on the TV with the PC keyboard, paste included, or pop a short message onto the screen.</p></div>
         <div class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><h3 data-i18n="f5_t">Screenshot and images</h3><p data-i18n="f5_p">Save what the TV shows to a file, or send a photo from the PC to the TV's screen.</p></div>
-        <div class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><h3 data-i18n="f6_t">On-screen messages</h3><p data-i18n="f6_p">Pop a short notification onto the TV, handy for a quick note to the room.</p></div>
+        <div class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="13" height="9" rx="1.5"/><path d="M6 15h5"/><rect x="9" y="9" width="13" height="9" rx="1.5"/><path d="M13 21h5"/></svg></span><h3 data-i18n="f6_t">Several TVs</h3><p data-i18n="f6_p">Save the TVs at home and at the office, give each a name and switch from the title. If only one is reachable, it is picked for you.</p></div>
       </div>
     </div>
   </section>
@@ -159,7 +159,7 @@
         <figure><img data-shot="panel" src="img/panel-en.png" alt="Keys mode" loading="lazy"><figcaption><b data-i18n="sc1_t">Keys</b><span data-i18n="sc1_p">Directional pad, volume, inputs and apps.</span></figcaption></figure>
         <figure><img data-shot="mouse" src="img/mouse-en.png" alt="Mouse mode" loading="lazy"><figcaption><b data-i18n="sc2_t">Mouse</b><span data-i18n="sc2_p">Click the area to lock the cursor and use it as a trackpad.</span></figcaption></figure>
         <figure><img data-shot="numbers" src="img/numbers-en.png" alt="Number pad" loading="lazy"><figcaption><b data-i18n="sc3_t">Numbers</b><span data-i18n="sc3_p">Digits, channel up and down, list and OK.</span></figcaption></figure>
-        <figure><img data-shot="settings" src="img/settings-en.png" alt="Settings" loading="lazy"><figcaption><b data-i18n="sc4_t">Settings</b><span data-i18n="sc4_p">TV address, language, start with Windows, pairing.</span></figcaption></figure>
+        <figure><img data-shot="settings" src="img/settings-en.png" alt="Settings" loading="lazy"><figcaption><b data-i18n="sc4_t">Settings</b><span data-i18n="sc4_p">TV name and address, language, start with Windows, pairing.</span></figcaption></figure>
       </div>
     </div>
   </section>
@@ -189,7 +189,11 @@
       </details>
       <details>
         <summary data-i18n="q4_q">My TV is not found</summary>
-        <p data-i18n="q4_a">Make sure the TV is on and on the same network, then use “Search again”. You can also enter its IP address by hand in Settings.</p>
+        <p data-i18n="q4_a">Make sure the TV is on and on the same network, then use “Search again”. You can also enter its IP address by hand with “Enter IP”.</p>
+      </details>
+      <details>
+        <summary data-i18n="q5_q">Pairing fails with “blacklisted certificate detected”</summary>
+        <p data-i18n="q5_a">Recent webOS updates reject the signature that version 0.3.0 and earlier used when pairing. Update to the latest version: it pairs without that signature and the TV shows the request as usual.</p>
       </details>
       <p class="meta" id="sha" hidden></p>
       </div>
@@ -225,14 +229,14 @@ const DICT = {
     f1_t: 'Power and Wake-on-LAN', f1_p: 'Turn the TV off and back on from the PC. The MAC address is detected for you.',
     f2_t: 'Volume, inputs, apps', f2_p: 'Volume and mute, switch HDMI inputs and launch installed apps from a list.',
     f3_t: 'Keys, mouse and number pad', f3_p: 'Directional pad, a trackpad for the TV pointer, and digits to pick a channel by number.',
-    f4_t: 'Type with your keyboard', f4_p: 'Type into search boxes and login fields on the TV with the PC keyboard, paste included.',
+    f4_t: 'Keyboard and messages', f4_p: 'Type into search boxes and login fields on the TV with the PC keyboard, paste included, or pop a short message onto the screen.',
     f5_t: 'Screenshot and images', f5_p: "Save what the TV shows to a file, or send a photo from the PC to the TV's screen.",
-    f6_t: 'On-screen messages', f6_p: 'Pop a short notification onto the TV, handy for a quick note to the room.',
+    f6_t: 'Several TVs', f6_p: 'Save the TVs at home and at the office, give each a name and switch from the title. If only one is reachable, it is picked for you.',
     s_title: 'A look at the panel', s_sub: 'Dark, compact and fixed-size. The IP and MAC addresses in these pictures are placeholders.',
     sc1_t: 'Keys', sc1_p: 'Directional pad, volume, inputs and apps.',
     sc2_t: 'Mouse', sc2_p: 'Click the area to lock the cursor and use it as a trackpad.',
     sc3_t: 'Numbers', sc3_p: 'Digits, channel up and down, list and OK.',
-    sc4_t: 'Settings', sc4_p: 'TV address, language, start with Windows, pairing.',
+    sc4_t: 'Settings', sc4_p: 'TV name and address, language, start with Windows, pairing.',
     i_title: 'Install in three steps', i_sub: 'The TV and the PC must be on the same network, and the TV switched on.',
     i1_t: 'Download and run', i1_p: 'Get the installer and run it. It installs for your user only, so no administrator rights are needed.',
     i2_t: 'Pick your TV', i2_p: 'TV Tray scans the network and lists the TVs it finds. Click yours: the TV shows a pairing request.',
@@ -243,7 +247,9 @@ const DICT = {
     q2_q: 'Is it safe? What does it store?',
     q2_a: 'The app talks only to your TV on the local network. The pairing key is encrypted with Windows data protection and valid only for your user; no key is in the code. It is open source, so you can read exactly what it does.',
     q3_q: 'Which TVs are supported?', q3_a: 'LG TVs running webOS. It has been tested on a webOS 25 TV; other models and versions are not verified.',
-    q4_q: 'My TV is not found', q4_a: 'Make sure the TV is on and on the same network, then use “Search again”. You can also enter its IP address by hand in Settings.',
+    q4_q: 'My TV is not found', q4_a: 'Make sure the TV is on and on the same network, then use “Search again”. You can also enter its IP address by hand with “Enter IP”.',
+    q5_q: 'Pairing fails with “blacklisted certificate detected”',
+    q5_a: 'Recent webOS updates reject the signature that version 0.3.0 and earlier used when pairing. Update to the latest version: it pairs without that signature and the TV shows the request as usual.',
     sha: 'SHA-256 of the installer:',
     ft_source: 'Source code', ft_releases: 'All releases', ft_issues: 'Report a problem', ft_license: 'MIT licence',
     ft_legal: 'Provided as is, without warranty. Use it only with devices you own. This site sets no cookies and has no analytics; your browser contacts GitHub, which hosts the page and the downloads.',
@@ -262,14 +268,14 @@ const DICT = {
     f1_t: 'Accensione e Wake-on-LAN', f1_p: 'Spegni e riaccendi la TV dal PC. L’indirizzo MAC viene rilevato da solo.',
     f2_t: 'Volume, ingressi, app', f2_p: 'Volume e muto, cambio ingresso HDMI e avvio delle app installate da un elenco.',
     f3_t: 'Tasti, mouse e tastierino', f3_p: 'Croce direzionale, un trackpad per il puntatore della TV e le cifre per scegliere un canale.',
-    f4_t: 'Scrivi con la tastiera', f4_p: 'Scrivi nei campi di ricerca e di accesso della TV con la tastiera del PC, incolla compreso.',
+    f4_t: 'Tastiera e messaggi', f4_p: 'Scrivi nei campi di ricerca e di accesso della TV con la tastiera del PC, incolla compreso, oppure mostra un breve messaggio a schermo.',
     f5_t: 'Screenshot e immagini', f5_p: 'Salva in un file ciò che mostra la TV, oppure invia una foto dal PC allo schermo della TV.',
-    f6_t: 'Messaggi a schermo', f6_p: 'Mostra una breve notifica sulla TV, comoda per un avviso veloce in stanza.',
+    f6_t: 'Più TV', f6_p: 'Salva le TV di casa e dell’ufficio, dai un nome a ciascuna e passa dall’una all’altra dal titolo. Se ne è raggiungibile una sola, viene scelta da sé.',
     s_title: 'Uno sguardo al pannello', s_sub: 'Scuro, compatto e di dimensione fissa. Gli indirizzi IP e MAC nelle immagini sono valori di esempio.',
     sc1_t: 'Tasti', sc1_p: 'Croce direzionale, volume, ingressi e app.',
     sc2_t: 'Mouse', sc2_p: 'Clicca il riquadro per bloccare il cursore e usarlo da trackpad.',
     sc3_t: 'Numeri', sc3_p: 'Cifre, canale su e giù, elenco e OK.',
-    sc4_t: 'Impostazioni', sc4_p: 'Indirizzo della TV, lingua, avvio con Windows, collegamento.',
+    sc4_t: 'Impostazioni', sc4_p: 'Nome e indirizzo della TV, lingua, avvio con Windows, collegamento.',
     i_title: 'Si installa in tre passi', i_sub: 'TV e PC devono essere sulla stessa rete e la TV deve essere accesa.',
     i1_t: 'Scarica ed esegui', i1_p: 'Scarica l’installer ed eseguilo. Si installa solo per il tuo utente, quindi non servono i diritti di amministratore.',
     i2_t: 'Scegli la tua TV', i2_p: 'TV Tray cerca nella rete ed elenca le TV trovate. Clicca la tua: la TV mostra una richiesta di collegamento.',
@@ -280,7 +286,9 @@ const DICT = {
     q2_q: 'È sicura? Cosa memorizza?',
     q2_a: 'L’app parla solo con la tua TV sulla rete locale. La chiave di collegamento è cifrata con la protezione dati di Windows ed è valida solo per il tuo utente; nessuna chiave è nel codice. È open source: puoi leggere esattamente cosa fa.',
     q3_q: 'Quali TV sono supportate?', q3_a: 'TV LG con webOS. È stata provata su una TV con webOS 25; altri modelli e versioni non sono verificati.',
-    q4_q: 'La mia TV non viene trovata', q4_a: 'Controlla che la TV sia accesa e sulla stessa rete, poi usa «Cerca di nuovo». Puoi anche inserire l’indirizzo IP a mano nelle Impostazioni.',
+    q4_q: 'La mia TV non viene trovata', q4_a: 'Controlla che la TV sia accesa e sulla stessa rete, poi usa «Cerca di nuovo». Puoi anche inserire l’indirizzo IP a mano con «Inserisci IP».',
+    q5_q: 'Il collegamento fallisce con «blacklisted certificate detected»',
+    q5_a: 'Gli aggiornamenti recenti di webOS rifiutano la firma che la versione 0.3.0 e precedenti usavano per il collegamento. Aggiorna all’ultima versione: si collega senza quella firma e la TV mostra la richiesta come sempre.',
     sha: 'SHA-256 dell’installer:',
     ft_source: 'Codice sorgente', ft_releases: 'Tutte le release', ft_issues: 'Segnala un problema', ft_license: 'Licenza MIT',
     ft_legal: 'Fornita così com’è, senza garanzie. Usala solo con dispositivi tuoi. Questo sito non usa cookie né strumenti di analisi; il tuo browser contatta GitHub, che ospita la pagina e i download.',
