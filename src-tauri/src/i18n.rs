@@ -54,6 +54,7 @@ pub fn tf(key: &str, vars: &[(&str, &str)]) -> String {
 fn it(key: &str) -> Option<&'static str> {
     Some(match key {
         "ip_invalid" => "indirizzo IP non valido",
+        "tv_unknown" => "TV non trovata tra quelle salvate",
         "mac_undetected" => "MAC non rilevato: la riaccensione da PC non è possibile",
         "tv_no_image" => "la TV non ha restituito l'immagine (contenuto protetto?)",
         "file_missing" => "file non trovato",
@@ -91,6 +92,7 @@ fn it(key: &str) -> Option<&'static str> {
 fn en(key: &str) -> Option<&'static str> {
     Some(match key {
         "ip_invalid" => "invalid IP address",
+        "tv_unknown" => "TV not found among the saved ones",
         "mac_undetected" => "MAC address not detected: powering on from the PC is not possible",
         "tv_no_image" => "the TV did not return the image (protected content?)",
         "file_missing" => "file not found",
@@ -132,7 +134,7 @@ mod tests {
     #[test]
     fn every_italian_key_exists_in_english() {
         for k in [
-            "ip_invalid", "mac_undetected", "tv_no_image", "file_missing", "file_too_big", "image_unreadable",
+            "ip_invalid", "tv_unknown", "mac_undetected", "tv_no_image", "file_missing", "file_too_big", "image_unreadable",
             "tv_ip_unset", "pc_ip_unknown", "pointer_invalid", "mac_format", "mac_invalid", "mac_unset",
             "wol_failed", "tray_open", "tray_off", "tray_quit", "tray_tooltip", "dlg_images", "pairing_closed",
             "pairing_expired", "connect_timeout", "not_connected", "conn_closed", "tv_timeout", "no_socket",

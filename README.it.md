@@ -13,7 +13,7 @@ Usa il protocollo di controllo locale della TV (SSAP, porta 3001).
 > Provata su una TV LG con webOS 25. Su altri modelli e versioni il comportamento non è verificato.
 
 <p align="center">
-  <img src="docs/img/demo-it.gif" alt="Demo animata sul desktop di Windows: collegamento alla TV, poi passaggio tra Tasti, Mouse, Numeri e Impostazioni" width="720">
+  <img src="docs/img/demo-it.gif" alt="Demo animata sul desktop di Windows: passaggio da una TV salvata all’altra dal titolo del pannello, poi le schermate Tasti, Mouse, Numeri e Impostazioni" width="720">
 </p>
 
 <table>
@@ -36,7 +36,7 @@ Usa il protocollo di controllo locale della TV (SSAP, porta 3001).
     <td align="center" valign="top" width="25%">
       <img src="docs/img/settings-it.png" alt="Impostazioni" width="200"><br>
       <b>Impostazioni</b><br>
-      <sub>Indirizzo della TV, lingua, avvio con Windows e collegamento.</sub>
+      <sub>Nome e indirizzo della TV, lingua, avvio con Windows e collegamento.</sub>
     </td>
   </tr>
 </table>
@@ -59,6 +59,9 @@ Usa il protocollo di controllo locale della TV (SSAP, porta 3001).
   a 1920×1080 prima dell'invio; l'originale non viene toccato.
 - **Lingua:** italiano e inglese, a scelta dalle Impostazioni (di default segue Windows).
 - **Ricerca della TV** sulla rete e collegamento guidato; avvio automatico con Windows (opzionale).
+- **Più TV:** salva più di una TV (per esempio a casa e in ufficio), dai un nome a ciascuna e
+  passa dall'una all'altra dal menu che si apre sul titolo del pannello. All'avvio, se è
+  raggiungibile una sola delle TV salvate, usa quella; altrimenti resta l'ultima usata.
 
 ## Primo avvio
 
@@ -69,16 +72,23 @@ Usa il protocollo di controllo locale della TV (SSAP, porta 3001).
    (Apri, Spegni TV, Esci).
 
 La TV deve essere accesa e sulla stessa rete del PC. Se la ricerca non la trova, inserisci
-l'indirizzo IP a mano da **Impostazioni**.
+l'indirizzo IP a mano con **Inserisci IP**. Per aggiungere un'altra TV in seguito, clicca il
+titolo del pannello e scegli **Aggiungi TV**.
+
+Se il collegamento fallisce con «403 Pairing rejected: blacklisted certificate detected»,
+aggiorna alla versione 0.4.0 o successiva: i firmware webOS recenti rifiutano la firma che
+inviavano le versioni precedenti.
 
 ## Dove sono i dati e le chiavi
 
-- La configurazione sta in `%APPDATA%\app.tvtray\config.json`: indirizzo IP, MAC e la
-  chiave di accoppiamento.
+- La configurazione sta in `%APPDATA%\app.tvtray\config.json`: le TV salvate (nome, indirizzo
+  IP, MAC e chiave di accoppiamento di ciascuna) e la lingua. La versione 0.4.0 converte da sola
+  il file a TV singola delle versioni precedenti, mantenendo l'accoppiamento; le versioni
+  precedenti non leggono il nuovo formato.
 - La chiave di accoppiamento è **cifrata con la protezione dati di Windows (DPAPI)**: vale solo
   per il tuo utente su questo PC. Se cambi utente o PC bisogna rifare l'accoppiamento.
-- Nessuna chiave è nel codice né nel repository. «Scollega da questa TV» nelle Impostazioni
-  cancella indirizzo, MAC e chiave.
+- Nessuna chiave è nel codice né nel repository. «Rimuovi questa TV» nelle Impostazioni
+  ne cancella nome, indirizzo, MAC e chiave.
 - Per l'invio delle immagini l'app apre per breve tempo un piccolo server HTTP sulla rete
   locale, con un indirizzo non indovinabile, e lo chiude dopo un'ora o all'invio successivo.
   Windows può chiedere di consentire l'accesso al firewall.
@@ -109,6 +119,7 @@ L'installer non è firmato: Windows mostra l'avviso SmartScreen alla prima esecu
 | `src-tauri/src/dpapi.rs` | Cifratura della chiave con DPAPI |
 | `src-tauri/src/capture.rs` | Screenshot |
 | `src-tauri/src/i18n.rs` | Messaggi nativi (italiano e inglese) |
+| `tools/screenshots/` | Generatore degli screenshot e della demo in `docs/img` |
 | `src-tauri/src/share.rs` | Server temporaneo per l'invio delle immagini |
 
 ## Evoluzioni

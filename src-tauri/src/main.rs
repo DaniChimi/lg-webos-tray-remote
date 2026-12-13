@@ -23,18 +23,62 @@ use tauri::{
 
 // ---------------------------------------------------------------- configuration
 
-#[derive(Serialize, Deserialize, Clone)]
-struct Config {
+/// A saved TV: each one has its own address, MAC and pairing key.
+#[derive(Clone)]
+struct TvProfile {
+    /// Stable identifier: the IP can change (DHCP), the id does not.
+    id: String,
+    /// Name chosen by the user; empty = not set.
+    name: String,
     ip: String,
     mac: Option<String>,
     client_key: Option<String>,
+}
+
+#[derive(Clone, Default)]
+struct Config {
+    tvs: Vec<TvProfile>,
+    /// Id of the TV in use (the last one used).
+    active: Option<String>,
     /// `None` = system language; otherwise `it` or `en`.
     lang: Option<String>,
 }
 
-impl Default for Config {
-    fn default() -> Self {
-        Config { ip: "192.168.0.83".into(), mac: None, client_key: None, lang: None }
+impl Config {
+    fn active(&self) -> Option<&TvProfile> {
+        let id = self.active.as_deref()?;
+        self.tvs.iter().find(|t| t.id == id)
+    }
+
+    fn active_mut(&mut self) -> Option<&mut TvProfile> {
+        let id = self.active.clone()?;
+        self.tvs.iter_mut().find(|t| t.id == id)
+    }
+
+    /// Address of the TV in use, empty if there is none.
+    fn active_ip(&self) -> String {
+        self.active().map(|t| t.ip.clone()).unwrap_or_default()
+    }
+
+    /// Target for the SSAP client: address and pairing key of the TV in use.
+    fn target(&self) -> (String, Option<String>) {
+        self.active().map(|t| (t.ip.clone(), t.client_key.clone())).unwrap_or_default()
+    }
+
+}
+
+/// New profile identifier, unique within the list.
+fn new_tv_id(tvs: &[TvProfile]) -> String {
+    let mut n = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or_default();
+    loop {
+        let id = format!("tv-{n:x}");
+        if !tvs.iter().any(|t| t.id == id) {
+            return id;
+        }
+        n += 1;
     }
 }
 
@@ -44,23 +88,53 @@ struct AppState {
     file: PathBuf,
 }
 
-/// On-disk format: the pairing key is encrypted with DPAPI (only this Windows
-/// user, on this PC, can read it).
+/// On-disk format of a saved TV: the pairing key is encrypted with DPAPI
+/// (only this Windows user, on this PC, can read it).
 #[derive(Serialize, Deserialize, Default)]
-struct DiskConfig {
-    ip: Option<String>,
+struct DiskTv {
+    id: String,
+    #[serde(default)]
+    name: String,
+    ip: String,
+    #[serde(default)]
     mac: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     client_key_enc: Option<String>,
-    /// Only appears in old files (plain-text key) or when DPAPI is unavailable.
+    /// Only appears when DPAPI is unavailable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     client_key: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Default)]
+struct DiskConfig {
+    #[serde(default)]
+    tvs: Vec<DiskTv>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    active: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     lang: Option<String>,
+    // Single-TV format (up to 0.3.0): only read, then migrated to `tvs`.
+    #[serde(default, skip_serializing)]
+    ip: Option<String>,
+    #[serde(default, skip_serializing)]
+    mac: Option<String>,
+    #[serde(default, skip_serializing)]
+    client_key_enc: Option<String>,
+    #[serde(default, skip_serializing)]
+    client_key: Option<String>,
+}
+
+/// Reads a stored key. The boolean says the file must be rewritten (plain-text key).
+fn open_key(enc: &Option<String>, plain: &Option<String>) -> (Option<String>, bool) {
+    match (enc, plain) {
+        (Some(e), _) => (dpapi::open(e), false), // cannot be decrypted: a new pairing will be needed
+        (None, Some(p)) => (Some(p.clone()), true),
+        (None, None) => (None, false),
+    }
 }
 
 /// Reads the configuration. The boolean says the file must be rewritten
-/// (old format with the plain-text key).
+/// (old single-TV format, or a plain-text key).
 fn load_config(file: &std::path::Path) -> (Config, bool) {
     let parsed = fs::read_to_string(file)
         .ok()
@@ -68,20 +142,27 @@ fn load_config(file: &std::path::Path) -> (Config, bool) {
     let Some(d) = parsed else { return (Config::default(), false) };
 
     let mut rewrite = false;
-    let key = match (&d.client_key_enc, &d.client_key) {
-        (Some(enc), _) => dpapi::open(enc), // cannot be decrypted: a new pairing will be needed
-        (None, Some(plain)) => {
-            rewrite = true;
-            Some(plain.clone())
+    let mut tvs: Vec<TvProfile> = Vec::new();
+    for t in d.tvs {
+        let (key, plain) = open_key(&t.client_key_enc, &t.client_key);
+        rewrite |= plain;
+        tvs.push(TvProfile { id: t.id, name: t.name, ip: t.ip, mac: t.mac, client_key: key });
+    }
+    let mut active = d.active;
+    // Migration from the single-TV format: that TV becomes the first profile.
+    if let Some(ip) = d.ip.filter(|ip| !ip.trim().is_empty()) {
+        if tvs.is_empty() {
+            let (key, _) = open_key(&d.client_key_enc, &d.client_key);
+            let id = new_tv_id(&tvs);
+            active = Some(id.clone());
+            tvs.push(TvProfile { id, name: String::new(), ip, mac: d.mac, client_key: key });
         }
-        (None, None) => None,
-    };
-    let cfg = Config {
-        ip: d.ip.unwrap_or_else(|| Config::default().ip),
-        mac: d.mac,
-        client_key: key,
-        lang: d.lang.filter(|l| l == "it" || l == "en"),
-    };
+        rewrite = true;
+    }
+    if !active.as_ref().is_some_and(|id| tvs.iter().any(|t| &t.id == id)) {
+        active = tvs.first().map(|t| t.id.clone());
+    }
+    let cfg = Config { tvs, active, lang: d.lang.filter(|l| l == "it" || l == "en") };
     (cfg, rewrite)
 }
 
@@ -91,26 +172,49 @@ impl AppState {
         if let Some(dir) = self.file.parent() {
             fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
-        let sealed = cfg.client_key.as_deref().and_then(dpapi::seal);
-        let disk = DiskConfig {
-            ip: Some(cfg.ip.clone()),
-            mac: cfg.mac.clone(),
-            // if encryption is unavailable the value is kept, so the pairing is not lost
-            client_key: if sealed.is_none() { cfg.client_key.clone() } else { None },
-            client_key_enc: sealed,
-            lang: cfg.lang.clone(),
-        };
+        let tvs = cfg
+            .tvs
+            .iter()
+            .map(|t| {
+                let sealed = t.client_key.as_deref().and_then(dpapi::seal);
+                DiskTv {
+                    id: t.id.clone(),
+                    name: t.name.clone(),
+                    ip: t.ip.clone(),
+                    mac: t.mac.clone(),
+                    // if encryption is unavailable the value is kept, so the pairing is not lost
+                    client_key: if sealed.is_none() { t.client_key.clone() } else { None },
+                    client_key_enc: sealed,
+                }
+            })
+            .collect();
+        let disk = DiskConfig { tvs, active: cfg.active.clone(), lang: cfg.lang.clone(), ..Default::default() };
         let text = serde_json::to_string_pretty(&disk).map_err(|e| e.to_string())?;
         fs::write(&self.file, text).map_err(|e| e.to_string())
     }
 }
 
-/// Configuration data visible to the interface (the pairing key is not).
+/// A saved TV as the interface sees it (the pairing key is not visible).
 #[derive(Serialize)]
-struct PublicConfig {
+struct PublicTv {
+    id: String,
+    name: String,
     ip: String,
     mac: Option<String>,
     paired: bool,
+}
+
+/// Configuration data visible to the interface. `ip`, `mac` and `paired`
+/// describe the TV in use.
+#[derive(Serialize)]
+struct PublicConfig {
+    /// Id of the TV in use.
+    active: Option<String>,
+    name: String,
+    ip: String,
+    mac: Option<String>,
+    paired: bool,
+    tvs: Vec<PublicTv>,
     /// Path of the configuration file on disk.
     file: String,
     /// The user's choice: `auto`, `it` or `en`.
@@ -120,10 +224,24 @@ struct PublicConfig {
 }
 
 fn public(cfg: &Config, file: &std::path::Path) -> PublicConfig {
+    let tv = cfg.active();
     PublicConfig {
-        ip: cfg.ip.clone(),
-        mac: cfg.mac.clone(),
-        paired: cfg.client_key.is_some(),
+        active: tv.map(|t| t.id.clone()),
+        name: tv.map(|t| t.name.clone()).unwrap_or_default(),
+        ip: tv.map(|t| t.ip.clone()).unwrap_or_default(),
+        mac: tv.and_then(|t| t.mac.clone()),
+        paired: tv.is_some_and(|t| t.client_key.is_some()),
+        tvs: cfg
+            .tvs
+            .iter()
+            .map(|t| PublicTv {
+                id: t.id.clone(),
+                name: t.name.clone(),
+                ip: t.ip.clone(),
+                mac: t.mac.clone(),
+                paired: t.client_key.is_some(),
+            })
+            .collect(),
         file: file.display().to_string(),
         lang: cfg.lang.clone().unwrap_or_else(|| "auto".to_string()),
         lang_effective: i18n::current().to_string(),
@@ -169,54 +287,175 @@ fn get_config(state: State<'_, AppState>) -> PublicConfig {
     public(&state.cfg.lock().unwrap(), &state.file)
 }
 
+fn parse_ip(ip: &str) -> Result<String, String> {
+    let ip = ip.trim().to_string();
+    if ip.parse::<std::net::Ipv4Addr>().is_err() {
+        return Err(i18n::t("ip_invalid"));
+    }
+    Ok(ip)
+}
+
+fn parse_optional_mac(mac: Option<String>) -> Result<Option<String>, String> {
+    let mac = mac.map(|m| m.trim().to_string()).filter(|m| !m.is_empty());
+    if let Some(m) = &mac {
+        parse_mac(m)?;
+    }
+    Ok(mac)
+}
+
+/// Edits the TV in use (name, IP, MAC); without one, creates it.
 #[tauri::command]
 async fn save_config(
     state: State<'_, AppState>,
     ip: String,
     mac: Option<String>,
+    name: Option<String>,
 ) -> Result<PublicConfig, String> {
-    let ip = ip.trim().to_string();
-    if ip.parse::<std::net::Ipv4Addr>().is_err() {
-        return Err(i18n::t("ip_invalid"));
-    }
-    let mac = mac.map(|m| m.trim().to_string()).filter(|m| !m.is_empty());
-    if let Some(m) = &mac {
-        parse_mac(m)?;
-    }
-    let (key, out) = {
+    let ip = parse_ip(&ip)?;
+    let mac = parse_optional_mac(mac)?;
+    // The SSAP lock is taken first: no request may store a key while the target changes.
+    let mut s = state.ssap.lock().await;
+    let ((target_ip, key), out) = {
         let mut cfg = state.cfg.lock().unwrap();
-        if cfg.ip != ip {
-            cfg.client_key = None; // the key is only valid for that TV
+        if cfg.active().is_none() {
+            let id = new_tv_id(&cfg.tvs);
+            cfg.tvs.push(TvProfile { id: id.clone(), name: String::new(), ip: ip.clone(), mac: None, client_key: None });
+            cfg.active = Some(id);
         }
-        cfg.ip = ip.clone();
-        cfg.mac = mac;
-        (cfg.client_key.clone(), public(&cfg, &state.file))
+        let tv = cfg.active_mut().expect("active TV just ensured");
+        if tv.ip != ip {
+            tv.client_key = None; // the key is only valid for that TV
+        }
+        tv.ip = ip;
+        tv.mac = mac;
+        if let Some(n) = name {
+            tv.name = n.trim().to_string();
+        }
+        (cfg.target(), public(&cfg, &state.file))
     };
     state.persist()?;
-    state.ssap.lock().await.set_target(ip, key);
+    s.set_target(target_ip, key);
     Ok(out)
 }
 
-/// Unpairs the app from the TV: forgets pairing key, IP and MAC.
-/// The TV is left untouched: the app's entry stays in its device list.
+/// Adds a TV found on the network and makes it the one in use. A TV that is
+/// already saved (same IP or same MAC) is reused, keeping its pairing key.
 #[tauri::command]
-async fn unpair(state: State<'_, AppState>) -> Result<PublicConfig, String> {
-    let out = {
+async fn add_tv(
+    state: State<'_, AppState>,
+    ip: String,
+    mac: Option<String>,
+    name: Option<String>,
+) -> Result<PublicConfig, String> {
+    let ip = parse_ip(&ip)?;
+    let mac = parse_optional_mac(mac)?;
+    let mut s = state.ssap.lock().await;
+    let ((target_ip, key), out) = {
         let mut cfg = state.cfg.lock().unwrap();
-        cfg.client_key = None;
-        cfg.mac = None;
-        cfg.ip = String::new();
-        public(&cfg, &state.file)
+        // Same MAC = same TV. The IP alone only counts when a MAC is missing: two
+        // TVs on different networks (home, office) can have the same address.
+        let same_tv = |t: &TvProfile| match (&t.mac, &mac) {
+            (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
+            _ => t.ip == ip,
+        };
+        let id = match cfg.tvs.iter().position(same_tv) {
+            Some(i) => {
+                let tv = &mut cfg.tvs[i];
+                tv.ip = ip; // the address may have changed (DHCP)
+                if mac.is_some() {
+                    tv.mac = mac;
+                }
+                tv.id.clone()
+            }
+            None => {
+                let id = new_tv_id(&cfg.tvs);
+                let name = name.map(|n| n.trim().to_string()).unwrap_or_default();
+                cfg.tvs.push(TvProfile { id: id.clone(), name, ip, mac, client_key: None });
+                id
+            }
+        };
+        cfg.active = Some(id);
+        (cfg.target(), public(&cfg, &state.file))
     };
     state.persist()?;
-    state.ssap.lock().await.set_target(String::new(), None);
+    s.set_target(target_ip, key);
     Ok(out)
+}
+
+/// Switches to another saved TV.
+#[tauri::command]
+async fn select_tv(state: State<'_, AppState>, id: String) -> Result<PublicConfig, String> {
+    let mut s = state.ssap.lock().await;
+    let ((target_ip, key), out, changed) = {
+        let mut cfg = state.cfg.lock().unwrap();
+        if !cfg.tvs.iter().any(|t| t.id == id) {
+            return Err(i18n::t("tv_unknown"));
+        }
+        let changed = cfg.active.as_deref() != Some(id.as_str());
+        cfg.active = Some(id);
+        (cfg.target(), public(&cfg, &state.file), changed)
+    };
+    if changed {
+        state.persist()?;
+        s.set_target(target_ip, key);
+    }
+    Ok(out)
+}
+
+/// Removes the TV in use from the saved ones (pairing key, IP and MAC) and
+/// switches to the next one, if any. The TV is left untouched: the app's
+/// entry stays in its device list.
+#[tauri::command]
+async fn unpair(state: State<'_, AppState>) -> Result<PublicConfig, String> {
+    let mut s = state.ssap.lock().await;
+    let ((target_ip, key), out) = {
+        let mut cfg = state.cfg.lock().unwrap();
+        let removed = cfg.active.take();
+        cfg.tvs.retain(|t| Some(&t.id) != removed.as_ref());
+        cfg.active = cfg.tvs.first().map(|t| t.id.clone());
+        (cfg.target(), public(&cfg, &state.file))
+    };
+    state.persist()?;
+    s.set_target(target_ip, key);
+    Ok(out)
+}
+
+/// Ids of the saved TVs that answer on the SSAP port right now, checked in parallel.
+#[tauri::command]
+async fn reachable_tvs(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    let tvs: Vec<(String, String, Option<String>)> =
+        state.cfg.lock().unwrap().tvs.iter().map(|t| (t.id.clone(), t.ip.clone(), t.mac.clone())).collect();
+    tauri::async_runtime::spawn_blocking(move || {
+        let probes: Vec<_> = tvs
+            .into_iter()
+            .map(|(id, ip, mac)| {
+                std::thread::spawn(move || {
+                    let ip4: std::net::Ipv4Addr = ip.parse().ok()?;
+                    let addr = std::net::SocketAddr::from((ip4, 3001));
+                    std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(600)).ok()?;
+                    // Something answers at that address: with a known MAC, check it is
+                    // really this TV and not another one with the same IP on another network.
+                    match (mac, arp_lookup(ip4).map(fmt_mac)) {
+                        (Some(saved), Some(seen)) if !saved.eq_ignore_ascii_case(&seen) => None,
+                        _ => Some(id),
+                    }
+                })
+            })
+            .collect();
+        probes.into_iter().filter_map(|p| p.join().ok().flatten()).collect()
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 /// Saves the pairing key to disk if the connection obtained a new one.
+/// The client always talks to the TV in use: every change of TV happens while
+/// holding the SSAP lock, which the caller holds here too.
 fn sync_key(state: &AppState, s: &mut ssap::Ssap) -> Result<(), String> {
     if s.key_dirty {
-        state.cfg.lock().unwrap().client_key = s.client_key.clone();
+        if let Some(tv) = state.cfg.lock().unwrap().active_mut() {
+            tv.client_key = s.client_key.clone();
+        }
         s.key_dirty = false;
         state.persist()?;
     }
@@ -260,21 +499,24 @@ use discovery::{arp_lookup, fmt_mac};
 /// Detects the TV's current MAC and, if it is new or different, saves it in the configuration.
 /// Returns the valid MAC (just detected or the one already saved).
 async fn remember_mac(state: &AppState) -> Option<String> {
-    let ip: std::net::Ipv4Addr = state.cfg.lock().unwrap().ip.parse().ok()?;
+    let ip_text = state.cfg.lock().unwrap().active_ip();
+    let ip: std::net::Ipv4Addr = ip_text.parse().ok()?;
     let found = tauri::async_runtime::spawn_blocking(move || arp_lookup(ip))
         .await
         .ok()
         .flatten()
         .map(fmt_mac);
+    let mut cfg = state.cfg.lock().unwrap();
+    let tv = cfg.active_mut().filter(|t| t.ip == ip_text)?; // the TV in use may have changed meanwhile
     if let Some(mac) = found {
-        let changed = state.cfg.lock().unwrap().mac.as_deref() != Some(mac.as_str());
-        if changed {
-            state.cfg.lock().unwrap().mac = Some(mac.clone());
+        if tv.mac.as_deref() != Some(mac.as_str()) {
+            tv.mac = Some(mac.clone());
+            drop(cfg);
             let _ = state.persist();
         }
         return Some(mac);
     }
-    state.cfg.lock().unwrap().mac.clone()
+    tv.mac.clone()
 }
 
 #[derive(Serialize)]
@@ -391,7 +633,7 @@ async fn send_file(app: AppHandle, state: State<'_, AppState>) -> Result<String,
         .cfg
         .lock()
         .unwrap()
-        .ip
+        .active_ip()
         .parse()
         .map_err(|_| i18n::t("tv_ip_unset"))?;
 
@@ -487,7 +729,7 @@ fn parse_mac(text: &str) -> Result<[u8; 6], String> {
 #[tauri::command]
 async fn discover_tvs(state: State<'_, AppState>) -> Result<Vec<discovery::FoundTv>, String> {
     // If the TV has several addresses (Wi-Fi and cable) the already configured one is preferred.
-    let preferred = state.cfg.lock().unwrap().ip.clone();
+    let preferred = state.cfg.lock().unwrap().active_ip();
     tauri::async_runtime::spawn_blocking(move || discovery::discover(Some(&preferred)))
         .await
         .map_err(|e| e.to_string())
@@ -495,13 +737,11 @@ async fn discover_tvs(state: State<'_, AppState>) -> Result<Vec<discovery::Found
 
 #[tauri::command]
 fn wake(state: State<'_, AppState>) -> Result<(), String> {
-    let mac = state
-        .cfg
-        .lock()
-        .unwrap()
-        .mac
-        .clone()
-        .ok_or_else(|| i18n::t("mac_unset"))?;
+    let (tv_ip, mac) = {
+        let cfg = state.cfg.lock().unwrap();
+        (cfg.active_ip(), cfg.active().and_then(|t| t.mac.clone()))
+    };
+    let mac = mac.ok_or_else(|| i18n::t("mac_unset"))?;
     let mac = parse_mac(&mac)?;
     let mut packet = vec![0xFFu8; 6];
     for _ in 0..16 {
@@ -512,7 +752,7 @@ fn wake(state: State<'_, AppState>) -> Result<(), String> {
 
     // General broadcast and subnet broadcast (a /24 is assumed), ports 9 and 7.
     let mut targets = vec!["255.255.255.255".to_string()];
-    if let Ok(ip) = state.cfg.lock().unwrap().ip.parse::<std::net::Ipv4Addr>() {
+    if let Ok(ip) = tv_ip.parse::<std::net::Ipv4Addr>() {
         let o = ip.octets();
         targets.push(format!("{}.{}.{}.255", o[0], o[1], o[2]));
     }
@@ -612,17 +852,18 @@ fn main() {
             let (cfg, rewrite) = load_config(&file);
             // Without a pairing key the TV is not paired yet: on first run
             // the panel opens and starts the search by itself.
-            let first_run = cfg.client_key.is_none();
+            let first_run = cfg.active().and_then(|t| t.client_key.as_ref()).is_none();
             i18n::set(&cfg.lang.clone().unwrap_or_else(i18n::system_lang));
             let mut s = ssap::Ssap::default();
-            s.set_target(cfg.ip.clone(), cfg.client_key.clone());
+            let (ip, key) = cfg.target();
+            s.set_target(ip, key);
             app.manage(AppState {
                 ssap: tokio::sync::Mutex::new(s),
                 cfg: Mutex::new(cfg),
                 file,
             });
             if rewrite {
-                // migration: the plain-text key is replaced by the encrypted one
+                // migration: old single-TV format, or a plain-text key to encrypt
                 let _ = app.state::<AppState>().persist();
             }
 
@@ -684,8 +925,50 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             get_config, save_config, pair, tv_request, tv_button, wake, power_off, discover_tvs, unpair,
-            tv_pointer, get_autostart, set_autostart, screenshot, reveal_file, send_file, set_language
+            add_tv, select_tv, reachable_tvs, tv_pointer, get_autostart, set_autostart, screenshot, reveal_file, send_file, set_language
         ])
         .run(tauri::generate_context!())
         .expect("error while starting the app");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `name` keeps the file of each test separate: tests run in parallel.
+    fn load_from(name: &str, text: &str) -> (Config, bool) {
+        let file = std::env::temp_dir().join(format!("tvtray-test-{name}.json"));
+        fs::write(&file, text).unwrap();
+        let out = load_config(&file);
+        let _ = fs::remove_file(&file);
+        out
+    }
+
+    #[test]
+    fn single_tv_format_becomes_the_active_profile() {
+        let (cfg, rewrite) =
+            load_from("legacy", r#"{ "ip": "192.168.0.50", "mac": "aa:bb:cc:dd:ee:ff", "client_key": "k1", "lang": "it" }"#);
+        assert!(rewrite);
+        assert_eq!(cfg.tvs.len(), 1);
+        let tv = cfg.active().expect("an active TV");
+        assert_eq!(tv.ip, "192.168.0.50");
+        assert_eq!(tv.mac.as_deref(), Some("aa:bb:cc:dd:ee:ff"));
+        assert_eq!(tv.client_key.as_deref(), Some("k1"));
+        assert_eq!(cfg.lang.as_deref(), Some("it"));
+    }
+
+    #[test]
+    fn unknown_active_id_falls_back_to_the_first_tv() {
+        let (cfg, _) = load_from(
+            "unknown-active",
+            r#"{ "tvs": [ { "id": "a", "ip": "10.0.0.2" }, { "id": "b", "ip": "10.0.0.3" } ], "active": "gone" }"#,
+        );
+        assert_eq!(cfg.active.as_deref(), Some("a"));
+    }
+
+    #[test]
+    fn empty_legacy_ip_means_no_tv() {
+        let (cfg, _) = load_from("empty-ip", r#"{ "ip": "" }"#);
+        assert!(cfg.tvs.is_empty() && cfg.active.is_none());
+    }
 }

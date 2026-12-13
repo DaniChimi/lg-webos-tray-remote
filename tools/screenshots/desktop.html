@@ -1,0 +1,60 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 800px; height: 624px; overflow: hidden; font: 11px "Segoe UI", sans-serif; color: #fff; }
+  .wall { position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 55% at 100% 100%, rgba(40,170,160,.55), transparent 60%),
+      repeating-radial-gradient(circle at 15% 9%, rgba(255,255,255,.022) 0 18px, transparent 18px 44px),
+      radial-gradient(circle at 15% 9%, #3a4c9c, #2a3a80 35%, #1f2c63 70%, #1b2656); }
+  .icons { position: absolute; left: 18px; top: 18px; display: flex; flex-direction: column; gap: 22px; align-items: center; }
+  .icons div { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 64px; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+  .icons i { width: 36px; height: 36px; border-radius: 9px; display: block; }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 38px; background: rgba(22,24,32,.94);
+    display: flex; align-items: center; padding: 0 12px; gap: 8px; }
+  .bar i { width: 20px; height: 20px; border-radius: 5px; display: block; }
+  .tray { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .tray .tv { width: 16px; height: 14px; border-radius: 3px; background: #4f9dff; position: relative; }
+  .clock { text-align: right; line-height: 1.3; font-size: 10.5px; }
+  .win { position: absolute; top: 16px; right: 0; width: 272px; height: 560px; border-radius: 8px 0 0 8px; overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.08); background: #13151b; }
+  .win iframe { width: 340px; height: 700px; border: 0; transform: scale(.8); transform-origin: 0 0; }
+  #cursor { position: absolute; left: 0; top: 0; width: 14px; height: 21px; z-index: 10; pointer-events: none;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+  #ring { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; z-index: 9;
+    border: 2px solid rgba(255,255,255,.9); background: rgba(255,255,255,.18); display: none; }
+</style></head>
+<body>
+<div class="wall"></div>
+<div class="icons">
+  <div><i style="background:linear-gradient(#8f9ec4,#6d7da8)"></i><span id="l1"></span></div>
+  <div><i style="background:linear-gradient(#f6c94d,#e8ad2c)"></i><span id="l2"></span></div>
+  <div><i style="background:linear-gradient(#e86a9a,#cf4c80)"></i><span id="l3"></span></div>
+  <div><i style="background:linear-gradient(#57c99b,#3aa982)"></i><span id="l4"></span></div>
+</div>
+<div class="bar">
+  <i style="background:#4f8ff7"></i><i style="background:#f2c14e"></i><i style="background:#4fc99b"></i><i style="background:#e6739f"></i>
+  <div class="tray"><span class="tv"></span><span id="kb"></span><div class="clock">12:30<br>13/12/2026</div></div>
+</div>
+<div class="win"><iframe id="panel"></iframe></div>
+<div id="ring"></div>
+<svg id="cursor" viewBox="0 0 14 21"><path d="M1 1v16l4-4 3 7 3-1-3-7h5z" fill="#fff" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/></svg>
+<script>
+  const lang = new URLSearchParams(location.search).get('lang') || 'en';
+  const L = lang === 'it' ? ['Cestino', 'Documenti', 'Musica', 'Download', 'ITA'] : ['Recycle Bin', 'Documents', 'Music', 'Downloads', 'ENG'];
+  ['l1', 'l2', 'l3', 'l4', 'kb'].forEach((id, i) => { document.getElementById(id).textContent = L[i]; });
+  document.getElementById('panel').src = 'panel.html?lang=' + lang;
+  // Helpers used by the driver.
+  const SC = .8;
+  window.pos = (id) => {   // centre of a panel element, in desktop coordinates
+    const f = document.getElementById('panel'), fr = f.getBoundingClientRect();
+    const el = typeof id === 'string' ? f.contentDocument.querySelector(id) : id;
+    const r = el.getBoundingClientRect();
+    return [fr.left + (r.left + r.width / 2) * SC, fr.top + (r.top + r.height / 2) * SC];
+  };
+  window.cursorAt = (x, y) => { const c = document.getElementById('cursor'); c.style.left = x + 'px'; c.style.top = y + 'px'; };
+  window.ring = (on) => { const r = document.getElementById('ring'), c = document.getElementById('cursor');
+    r.style.left = c.style.left; r.style.top = c.style.top; r.style.display = on ? 'block' : 'none'; };
+  window.P = () => document.getElementById('panel').contentWindow;
+</script>
+</body></html>
