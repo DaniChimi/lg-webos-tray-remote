@@ -13,7 +13,7 @@ the TV. It uses the TV's local control protocol (SSAP, port 3001).
 > Tested on an LG TV running webOS 25. Behaviour on other models and versions is not verified.
 
 <p align="center">
-  <img src="docs/img/demo-en.gif" alt="Animated demo on the Windows desktop: pairing with the TV, then switching between Keys, Mouse, Numbers and Settings" width="720">
+  <img src="docs/img/demo-en.gif" alt="Animated demo on the Windows desktop: switching from one saved TV to another from the panel title, then the Keys, Mouse, Numbers and Settings screens" width="720">
 </p>
 
 <table>
@@ -119,6 +119,7 @@ The installer is not signed: Windows shows the SmartScreen warning on first run.
 | `src-tauri/src/capture.rs` | Screenshots |
 | `src-tauri/src/share.rs` | Temporary server for sending images |
 | `src-tauri/src/i18n.rs` | Native messages (English and Italian) |
+| `tools/screenshots/` | Generator of the screenshots and the demo in `docs/img` |
 
 ## Roadmap
 

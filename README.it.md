@@ -13,7 +13,7 @@ Usa il protocollo di controllo locale della TV (SSAP, porta 3001).
 > Provata su una TV LG con webOS 25. Su altri modelli e versioni il comportamento non è verificato.
 
 <p align="center">
-  <img src="docs/img/demo-it.gif" alt="Demo animata sul desktop di Windows: collegamento alla TV, poi passaggio tra Tasti, Mouse, Numeri e Impostazioni" width="720">
+  <img src="docs/img/demo-it.gif" alt="Demo animata sul desktop di Windows: passaggio da una TV salvata all’altra dal titolo del pannello, poi le schermate Tasti, Mouse, Numeri e Impostazioni" width="720">
 </p>
 
 <table>
@@ -119,6 +119,7 @@ L'installer non è firmato: Windows mostra l'avviso SmartScreen alla prima esecu
 | `src-tauri/src/dpapi.rs` | Cifratura della chiave con DPAPI |
 | `src-tauri/src/capture.rs` | Screenshot |
 | `src-tauri/src/i18n.rs` | Messaggi nativi (italiano e inglese) |
+| `tools/screenshots/` | Generatore degli screenshot e della demo in `docs/img` |
 | `src-tauri/src/share.rs` | Server temporaneo per l'invio delle immagini |
 
 ## Evoluzioni
