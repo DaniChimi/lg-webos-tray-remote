@@ -40,8 +40,36 @@ async fn open(url: &str) -> Result<Ws, String> {
     Ok(ws)
 }
 
-async fn register(ws: &mut Ws, key: &Option<String>) -> Result<String, String> {
+/// Recent webOS firmware rejects the public test signature of the manifest
+/// with "403 Pairing rejected: blacklisted certificate detected".
+fn is_blacklisted(err: &str) -> bool {
+    err.starts_with(TV_ERR) && err.contains("blacklisted certificate")
+}
+
+async fn register(ws: &mut Ws, key: &Option<String>, unsigned: bool) -> Result<String, String> {
     let mut payload: Value = serde_json::from_str(PAIRING).map_err(|e| e.to_string())?;
+    if unsigned {
+        // Without "signed" and "signatures" the TV still pairs, granting the
+        // unsigned permission list, which covers every command this app sends.
+        if let Some(m) = payload["manifest"].as_object_mut() {
+            m.remove("signatures");
+            // Some permissions (installed apps, text input, pointer) are listed
+            // only inside "signed": move them to the top-level list, the only
+            // one the TV reads without a signature.
+            let extra = m
+                .remove("signed")
+                .and_then(|s| s.get("permissions").cloned())
+                .and_then(|p| p.as_array().cloned())
+                .unwrap_or_default();
+            if let Some(list) = m.get_mut("permissions").and_then(Value::as_array_mut) {
+                for p in extra {
+                    if !list.contains(&p) {
+                        list.push(p);
+                    }
+                }
+            }
+        }
+    }
     if let Some(k) = key {
         payload["client-key"] = json!(k);
     }
@@ -79,6 +107,8 @@ pub struct Ssap {
     pub client_key: Option<String>,
     /// True if the key changed and must be saved to disk.
     pub key_dirty: bool,
+    /// Set once the TV has rejected the signed manifest, to skip it next time.
+    unsigned: bool,
     ws: Option<Ws>,
     pointer: Option<Ws>,
     counter: u64,
@@ -100,8 +130,17 @@ impl Ssap {
         if self.ip.trim().is_empty() {
             return Err(crate::i18n::t("tv_ip_unset"));
         }
-        let mut ws = open(&format!("wss://{}:3001", self.ip.trim())).await?;
-        let key = register(&mut ws, &self.client_key).await?;
+        let url = format!("wss://{}:3001", self.ip.trim());
+        let mut ws = open(&url).await?;
+        let key = match register(&mut ws, &self.client_key, self.unsigned).await {
+            Err(e) if !self.unsigned && is_blacklisted(&e) => {
+                // The TV may close the socket after the rejection: retry on a new one.
+                self.unsigned = true;
+                ws = open(&url).await?;
+                register(&mut ws, &self.client_key, true).await?
+            }
+            r => r?,
+        };
         if self.client_key.as_deref() != Some(key.as_str()) {
             self.client_key = Some(key);
             self.key_dirty = true;
