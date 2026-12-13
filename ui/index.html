@@ -136,6 +136,28 @@
   .msg.err { color: var(--bad); }
   label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
   .soon { opacity: .55; }
+  #fmanualrow[hidden] { display: none; }
+
+  /* ---- TV switcher: the title opens the list of saved TVs ---- */
+  .titlebtn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; margin-left: -6px; padding: 4px 6px;
+    min-height: 0; background: transparent; border-color: transparent; box-shadow: none; text-align: left;
+    backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .titlebtn:active { transform: none; }
+  .titlebtn .title { font-size: 14px; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .titlebtn .i { width: 14px; height: 14px; color: var(--muted); }
+  .tvmenu { position: absolute; top: 50px; left: 10px; right: 10px; z-index: 4; display: flex; flex-direction: column; gap: 3px;
+    padding: 6px; background: var(--overlay-bg); border: 1px solid var(--line-hi); border-radius: var(--r);
+    box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+  .tvmenu[hidden] { display: none; }
+  .tvmenu button { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 6px 10px; text-align: left;
+    background: transparent; border-color: transparent; box-shadow: none; }
+  .tvmenu button[aria-checked="true"] { background: var(--glass-hi); border-color: var(--line-hi); }
+  .tvmenu .tvn { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .tvmenu .tvn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tvmenu small { color: var(--muted); font-size: 11px; }
+  .tvmenu .check { width: 16px; height: 16px; color: var(--accent); visibility: hidden; }
+  .tvmenu [aria-checked="true"] .check { visibility: visible; }
+  .tvmenu hr { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid var(--line); }
 
   /* ---- Polish: vector icons, consistent proportions ---- */
   .i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9;
@@ -232,10 +254,13 @@
 <main>
   <header>
     <span id="dot" class="dot" aria-hidden="true"></span>
-    <h1 id="title" data-i18n="tv_title">TV LG</h1>
+    <button id="tvswitch" class="titlebtn" aria-haspopup="menu" aria-expanded="false" aria-controls="tvmenu" data-i18n-title="switch_tv" title="Cambia TV">
+      <span id="title" class="title">TV LG</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
     <span id="sub" class="sub" data-i18n="st_waiting">in attesa…</span>
     <button id="gear" class="icon" data-i18n-aria="settings" data-i18n-title="settings" aria-label="Impostazioni" title="Impostazioni"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button>
   </header>
+  <div id="tvmenu" class="tvmenu" role="menu" data-i18n-aria="switch_tv" aria-label="Cambia TV" hidden></div>
 
   <div class="content">
   <section>
@@ -332,6 +357,10 @@
       <button id="fagain" class="grow" data-i18n="search_again">Cerca di nuovo</button>
       <button id="fmanual" class="grow" data-i18n="enter_ip">Inserisci IP</button>
     </div>
+    <div id="fmanualrow" class="row" hidden>
+      <input id="fip" type="text" inputmode="decimal" placeholder="192.168.0.10" data-i18n-aria="ip_addr" aria-label="Indirizzo IP">
+      <button id="fgo" class="primary" data-i18n="connect">Collega TV</button>
+    </div>
     <section>
       <label for="flang" data-i18n="language">Lingua</label>
       <select id="flang"><option value="auto" data-i18n="lang_auto">Automatica (sistema)</option><option value="it">Italiano</option><option value="en">English</option></select>
@@ -348,7 +377,7 @@
 
     <div class="body">
     <section>
-      <h2 data-i18n="saved">Salvate</h2>
+      <h2 data-i18n="saved">TV in uso</h2>
       <dl>
         <dt data-i18n="ip_addr">Indirizzo IP</dt><dd id="v-ip">–</dd>
         <dt>MAC</dt><dd id="v-mac">–</dd>
@@ -359,6 +388,7 @@
 
     <section>
       <h2 data-i18n="edit">Modifica</h2>
+      <div><label for="tvname" data-i18n="tv_name">Nome</label><input id="tvname" type="text" maxlength="40" data-i18n-ph="tv_name_ph" placeholder="Es. Soggiorno, Studio"></div>
       <div class="row">
         <div class="grow"><label for="ip" data-i18n="ip_addr">Indirizzo IP</label><input id="ip" type="text" inputmode="decimal"></div>
         <div class="grow"><label for="mac">MAC</label><input id="mac" type="text" placeholder="aa:bb:cc:dd:ee:ff"></div>
@@ -379,8 +409,8 @@
 
     <section>
       <h2 data-i18n="link">Collegamento</h2>
-      <button id="unlink" class="danger" data-i18n="unlink">Scollega da questa TV</button>
-      <p class="hint" data-i18n="unlink_hint">Dimentica IP, MAC e pairing. Sulla TV la voce dell'app resta nell'elenco dispositivi.</p>
+      <button id="unlink" class="danger" data-i18n="unlink">Rimuovi questa TV</button>
+      <p class="hint" data-i18n="unlink_hint">La toglie dalle TV salvate e dimentica IP, MAC e pairing. Sulla TV la voce dell'app resta nell'elenco dispositivi.</p>
     </section>
     </div>
     <footer class="foot"><div id="msg2" role="status" class="msg"></div><span class="ver" data-i18n-title="version" title="Versione di TV Tray">v 0.3.0</span></footer>
@@ -406,11 +436,11 @@ const DICT = {
     toast_ph: 'Messaggio a schermo', send: 'Invia', shot: 'Screenshot', shot_title: 'Salva lo schermo della TV in Immagini\\TV Screenshots',
     file: 'Invia immagine', file_title: "Mostra un'immagine del PC sulla TV (JPG o PNG, ridotta a 1920×1080)", version: 'Versione di TV Tray',
     finder_title: 'Ricerca TV', close: 'Chiudi', scanning: 'Scansione della rete in corso…', search_again: 'Cerca di nuovo', enter_ip: 'Inserisci IP',
-    back: 'Torna ai comandi', saved: 'Salvate', ip_addr: 'Indirizzo IP', pairing: 'Pairing', file_label: 'File', edit: 'Modifica',
+    back: 'Torna ai comandi', saved: 'TV in uso', ip_addr: 'Indirizzo IP', pairing: 'Pairing', file_label: 'File', edit: 'Modifica',
     save: 'Salva', connect: 'Collega TV', find_tv: 'Cerca TV sulla rete',
     mac_hint: 'Il MAC si aggiorna da solo a ogni spegnimento dal pannello.', general: 'Generale', autostart: 'Avvia con Windows',
-    language: 'Lingua', lang_auto: 'Automatica (sistema)', link: 'Collegamento', unlink: 'Scollega da questa TV', unlink_confirm: 'Conferma: scollega',
-    unlink_hint: "Dimentica IP, MAC e pairing. Sulla TV la voce dell'app resta nell'elenco dispositivi.",
+    language: 'Lingua', lang_auto: 'Automatica (sistema)', link: 'Collegamento', unlink: 'Rimuovi questa TV', unlink_confirm: 'Conferma: rimuovi',
+    unlink_hint: "La toglie dalle TV salvate e dimentica IP, MAC e pairing. Sulla TV la voce dell'app resta nell'elenco dispositivi.",
     err_not_tauri: 'non in esecuzione dentro Tauri', mac_unknown: 'non ancora rilevato', paired_yes: 'collegata', paired_no: 'non collegata',
     autostart_on: 'Si avvierà con Windows', autostart_off: 'Avvio automatico disattivato', autostart_fail: 'Avvio automatico non modificato: ',
     apps_fail: 'Elenco app non disponibile: ', none_found: "Nessuna TV LG trovata. Controlla che sia accesa e sulla stessa rete, poi riprova oppure inserisci l’IP a mano.",
@@ -421,6 +451,8 @@ const DICT = {
     wol_sent: 'Pacchetto di accensione inviato a ', toast_sent: 'Messaggio inviato',
     unlinked: 'TV scollegata. Premi «Cerca di nuovo» per trovarne una sulla rete.', text_rejected: 'La TV non ha accettato il testo (nessun campo attivo?): ',
     settings_saved: 'Impostazioni salvate', accept_prompt: 'Accetta il prompt sulla TV con il telecomando…',
+    switch_tv: 'Cambia TV', add_tv: 'Aggiungi TV', tv_name: 'Nome', tv_name_ph: 'Es. Soggiorno, Studio', saved_tv: 'già salvata',
+    tv_switched: 'In uso: {name}', tv_auto: 'Raggiungibile solo {name}: uso questa', tv_removed: 'TV rimossa',
   },
   en: {
     tv_title: 'LG TV', st_waiting: 'waiting…', st_unpaired: 'not paired', st_connected: 'connected', st_unreachable: 'unreachable',
@@ -436,11 +468,11 @@ const DICT = {
     toast_ph: 'On-screen message', send: 'Send', shot: 'Screenshot', shot_title: 'Save the TV screen to Pictures\\TV Screenshots',
     file: 'Send image', file_title: 'Show an image from this PC on the TV (JPG or PNG, resized to 1920×1080)', version: 'TV Tray version',
     finder_title: 'Find TV', close: 'Close', scanning: 'Scanning the network…', search_again: 'Search again', enter_ip: 'Enter IP',
-    back: 'Back to controls', saved: 'Saved', ip_addr: 'IP address', pairing: 'Pairing', file_label: 'File', edit: 'Edit',
+    back: 'Back to controls', saved: 'TV in use', ip_addr: 'IP address', pairing: 'Pairing', file_label: 'File', edit: 'Edit',
     save: 'Save', connect: 'Pair TV', find_tv: 'Find TV on the network',
     mac_hint: 'The MAC address updates itself each time you power off from the panel.', general: 'General', autostart: 'Start with Windows',
-    language: 'Language', lang_auto: 'Automatic (system)', link: 'Pairing', unlink: 'Unpair from this TV', unlink_confirm: 'Confirm: unpair',
-    unlink_hint: "Forgets IP, MAC and pairing. The app's entry stays in the TV's device list.",
+    language: 'Language', lang_auto: 'Automatic (system)', link: 'Pairing', unlink: 'Remove this TV', unlink_confirm: 'Confirm: remove',
+    unlink_hint: "Removes it from the saved TVs and forgets IP, MAC and pairing. The app's entry stays in the TV's device list.",
     err_not_tauri: 'not running inside Tauri', mac_unknown: 'not detected yet', paired_yes: 'paired', paired_no: 'not paired',
     autostart_on: 'Will start with Windows', autostart_off: 'Autostart turned off', autostart_fail: 'Autostart not changed: ',
     apps_fail: 'App list unavailable: ', none_found: 'No LG TV found. Make sure it is on and on the same network, then try again or enter the IP by hand.',
@@ -451,6 +483,8 @@ const DICT = {
     wol_sent: 'Power-on packet sent to ', toast_sent: 'Message sent',
     unlinked: 'TV unpaired. Press “Search again” to find one on the network.', text_rejected: 'The TV did not accept the text (no active field?): ',
     settings_saved: 'Settings saved', accept_prompt: 'Accept the prompt on the TV with the remote…',
+    switch_tv: 'Switch TV', add_tv: 'Add TV', tv_name: 'Name', tv_name_ph: 'E.g. Living room, Office', saved_tv: 'already saved',
+    tv_switched: 'Now using: {name}', tv_auto: 'Only {name} is reachable: using it', tv_removed: 'TV removed',
   },
 };
 let LANG = 'en';
@@ -490,9 +524,92 @@ function renderSettings(cfg) {
   $('v-file').textContent = cfg.file;
   $('ip').value = cfg.ip;
   $('mac').value = cfg.mac || '';
-  $('title').textContent = cfg.ip ? t('tv_title') + ' · ' + cfg.ip : t('tv_title');
+  $('tvname').value = cfg.name || '';
+  $('title').textContent = cfg.ip ? tvLabel(cfg) : t('tv_title');
   $('unlink').disabled = !cfg.ip && !cfg.paired;
   hasTv = !!cfg.ip && cfg.paired;
+  lastCfg = cfg;
+  paintTvMenu();
+}
+
+// ---- Saved TVs: the title opens the list; the chosen one becomes the TV in use.
+let lastCfg = null;
+const tvLabel = (tv) => tv.name || t('tv_title') + ' · ' + tv.ip;
+const activeTv = (cfg) => cfg.tvs.find(x => x.id === cfg.active) || cfg;
+
+function paintTvMenu() {
+  const m = $('tvmenu');
+  m.textContent = '';
+  for (const x of lastCfg?.tvs || []) {
+    const b = document.createElement('button');
+    b.setAttribute('role', 'menuitemradio');
+    b.setAttribute('aria-checked', String(x.id === lastCfg.active));
+    b.innerHTML = '<svg class="i check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span class="tvn"><span></span><small></small></span>';
+    b.querySelector('.tvn span').textContent = tvLabel(x);
+    b.querySelector('small').textContent = [x.name ? x.ip : null, x.paired ? null : t('paired_no')].filter(Boolean).join(' · ');
+    b.onclick = () => run(() => switchTo(x.id));
+    m.append(b);
+  }
+  if (lastCfg?.tvs?.length) m.append(document.createElement('hr'));
+  const add = document.createElement('button');
+  add.setAttribute('role', 'menuitem');
+  add.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="tvn"><span></span></span>';
+  add.querySelector('.tvn span').textContent = t('add_tv');
+  add.onclick = () => { closeTvMenu(); discover(); };
+  m.append(add);
+}
+function closeTvMenu() {
+  $('tvmenu').hidden = true;
+  $('tvswitch').setAttribute('aria-expanded', 'false');
+}
+$('tvswitch').onclick = (e) => {
+  e.stopPropagation();
+  if (!$('tvmenu').hidden) { closeTvMenu(); return; }
+  paintTvMenu();
+  $('tvmenu').hidden = false;
+  $('tvswitch').setAttribute('aria-expanded', 'true');
+  ($('tvmenu').querySelector('[aria-checked="true"]') || $('tvmenu').querySelector('button'))?.focus();
+};
+document.addEventListener('click', (e) => { if (!$('tvmenu').hidden && !$('tvmenu').contains(e.target)) closeTvMenu(); });
+window.addEventListener('blur', closeTvMenu);
+
+// What was read from the previous TV must not stay on screen.
+function clearTvData() {
+  $('volume').textContent = '–';
+  $('inputs').length = 1; $('apps').length = 1;
+  $('dot').className = 'dot';
+  $('sub').textContent = t('st_waiting');
+}
+
+let manualChoice = false;   // a TV picked by the user is not switched automatically on focus
+
+async function switchTo(id) {
+  closeTvMenu();
+  if (id === lastCfg?.active) return;
+  manualChoice = true;
+  const cfg = await invoke('select_tv', { id });
+  renderSettings(cfg); clearTvData();
+  if (!cfg.paired) {   // saved but never paired: pair it now
+    say(t('accept_prompt'));
+    renderSettings(await invoke('pair'));
+  }
+  await refresh(); await loadLists();
+  say(t('tv_switched', { name: tvLabel(cfg) }));
+}
+
+// With several saved TVs, if only one paired TV answers on the network it becomes
+// the one in use (the PC may have moved, e.g. from home to the office).
+// Otherwise the last one used stays. Returns true if it switched.
+async function autoSelect() {
+  if (!lastCfg || lastCfg.tvs.length < 2) return false;
+  let ids = [];
+  try { ids = await invoke('reachable_tvs'); } catch (_) { return false; }
+  ids = ids.filter(id => lastCfg.tvs.find(x => x.id === id)?.paired);
+  if (ids.length !== 1 || ids[0] === lastCfg.active) return false;
+  const cfg = await invoke('select_tv', { id: ids[0] });
+  renderSettings(cfg); clearTvData();
+  say(t('tv_auto', { name: tvLabel(cfg) }));
+  return true;
 }
 const openSettings = async () => {
   try { renderSettings(await invoke('get_config')); } catch (e) { say(String(e), true); }
@@ -582,7 +699,10 @@ function paintFinder() {
         const label = document.createElement('span'); label.textContent = f.name || t('default_tv');
         const sub = document.createElement('small');
         const also = f.also.length ? t('also') + ' ' + f.also.join(', ') : null;
-        sub.textContent = [f.ip, also, f.model].filter(Boolean).join(' · ') + (f.via === 'ssdp' ? '' : ' · ' + t('to_verify'));
+        const saved = (lastCfg?.tvs || []).some(x => x.ip === f.ip || f.also.includes(x.ip)
+          || (x.mac && f.mac && x.mac.toLowerCase() === f.mac.toLowerCase()));
+        sub.textContent = [f.ip, also, f.model, saved ? t('saved_tv') : null].filter(Boolean).join(' · ')
+          + (f.via === 'ssdp' ? '' : ' · ' + t('to_verify'));
         b.append(label, sub);
         b.onclick = () => connectTo(f);
         list.append(b);
@@ -606,22 +726,31 @@ async function discover() {
 
 async function connectTo(f) {
   fState = { k: 'connecting', name: f.name || f.ip }; paintFinder();
+  const prev = lastCfg?.active;
   try {
-    await invoke('save_config', { ip: f.ip, mac: null });
+    renderSettings(await invoke('add_tv', { ip: f.ip, mac: f.mac ?? null, name: f.name ?? null }));
+    clearTvData();
     renderSettings(await invoke('pair'));
     $('finder').hidden = true;
+    $('fmanualrow').hidden = true; $('fip').value = '';
+    manualChoice = true;
     await refresh(); await loadLists();
     say(t('tv_paired'));
   } catch (e) {
     fState = { k: 'fail', err: String(e) }; paintFinder();
-    setState(false);
+    // A TV that never paired is not kept, and the previous one is in use again.
+    try {
+      if (lastCfg && !lastCfg.paired && lastCfg.active !== prev) renderSettings(await invoke('unpair'));
+      if (prev && lastCfg?.active !== prev) renderSettings(await invoke('select_tv', { id: prev }));
+    } catch (_) {}
+    setState(hasTv ? false : null);
   }
 }
 
 async function init() {
-  const cfg = await invoke('get_config');
-  renderSettings(cfg);
-  if (!cfg.paired) { await discover(); return; }
+  renderSettings(await invoke('get_config'));
+  await autoSelect();
+  if (!lastCfg.paired) { await discover(); return; }
   await run(async () => { await refresh(); await loadLists(); });
 }
 
@@ -682,11 +811,15 @@ $('unlink').onclick = () => {
   }
   clearTimeout(unlinkTimer); unlinkTimer = null; b.textContent = unlinkLabel();
   run(async () => {
-    renderSettings(await invoke('unpair'));
-    for (const id of ['volume']) $(id).textContent = '–';
-    $('inputs').length = 1; $('apps').length = 1;
-    setState(null);
+    const cfg = await invoke('unpair');
+    renderSettings(cfg); clearTvData();
     $('settings').hidden = true;
+    if (cfg.tvs.length) {   // another saved TV takes its place
+      say(t('tv_removed'));
+      await refresh(); await loadLists();
+      return;
+    }
+    setState(null);
     $('finder').hidden = false;
     fState = { k: 'unlinked' }; paintFinder();
     say('');
@@ -695,7 +828,10 @@ $('unlink').onclick = () => {
 $('rescan').onclick = () => discover();
 $('fagain').onclick = () => discover();
 $('fclose').onclick = () => { $('finder').hidden = true; };
-$('fmanual').onclick = () => { $('finder').hidden = true; openSettings(); };
+// A TV typed by hand is added like one found on the network: it never overwrites the TV in use.
+$('fmanual').onclick = () => { $('fmanualrow').hidden = false; $('fip').focus(); };
+$('fgo').onclick = () => { const ip = $('fip').value.trim(); if (ip) connectTo({ ip, also: [], mac: null, name: null }); };
+$('fip').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('fgo').click(); });
 // PC keyboard → active text field on the TV.
 // The box always stays empty: whatever is typed is sent and immediately cleared.
 const kbd = $('kbd');
@@ -807,21 +943,29 @@ document.addEventListener('paste', (e) => {
 
 $('gear').onclick = openSettings;
 $('back').onclick = closeSettings;
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('settings').hidden) closeSettings(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('tvmenu').hidden) closeTvMenu();
+  else if (!$('settings').hidden) closeSettings();
+});
 
 $('save').onclick = () => run(async () => {
-  renderSettings(await invoke('save_config', { ip: $('ip').value, mac: $('mac').value || null }));
+  renderSettings(await invoke('save_config', { ip: $('ip').value, mac: $('mac').value || null, name: $('tvname').value }));
   say(t('settings_saved'));
 });
 $('pair').onclick = () => run(async () => {
   say(t('accept_prompt'));
-  await invoke('save_config', { ip: $('ip').value, mac: $('mac').value || null });
+  await invoke('save_config', { ip: $('ip').value, mac: $('mac').value || null, name: $('tvname').value });
   renderSettings(await invoke('pair'));
   await refresh(); await loadLists(); say(t('tv_paired'));
 });
 
 window.addEventListener('focus', () => {
-  run(refresh);
+  run(async () => {
+    // If the TV in use was not answering, another saved one may be reachable now.
+    if (!manualChoice && !$('dot').classList.contains('on') && await autoSelect()) await loadLists();
+    await refresh();
+  });
   // As soon as the panel opens you can already type on the TV.
   if ($('settings').hidden && $('finder').hidden && hasTv) kbd.focus();
 });

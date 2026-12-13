@@ -118,6 +118,8 @@ impl Ssap {
     pub fn set_target(&mut self, ip: String, client_key: Option<String>) {
         self.ip = ip;
         self.client_key = client_key;
+        // Another TV may still accept the signed manifest (and grant more permissions).
+        self.unsigned = false;
         self.disconnect();
     }
 
