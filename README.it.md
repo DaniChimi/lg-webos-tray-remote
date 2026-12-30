@@ -58,6 +58,8 @@ Usa il protocollo di controllo locale della TV (SSAP, porta 3001).
 - **Invia immagine:** mostra un JPG o PNG del PC sul browser della TV. L'immagine viene ridotta
   a 1920×1080 prima dell'invio; l'originale non viene toccato.
 - **Lingua:** italiano e inglese, a scelta dalle Impostazioni (di default segue Windows).
+- **Aggiornamenti:** quando esce una nuova versione Windows mostra una notifica e nel pannello
+  compare il pulsante **Aggiorna**, che la scarica e la installa.
 - **Ricerca della TV** sulla rete e collegamento guidato; avvio automatico con Windows (opzionale).
 - **Più TV:** salva più di una TV (per esempio a casa e in ufficio), dai un nome a ciascuna e
   passa dall'una all'altra dal menu che si apre sul titolo del pannello. All'avvio, se è
@@ -106,7 +108,13 @@ cargo tauri build         # installer NSIS in src-tauri\target\release\bundle\ns
 L'interfaccia è un unico file `ui/index.html` (HTML, CSS e JavaScript, senza bundler),
 incorporato nell'eseguibile al momento della compilazione.
 
-L'installer non è firmato: Windows mostra l'avviso SmartScreen alla prima esecuzione.
+L'installer non ha un certificato di firma per Windows: alla prima esecuzione compare l'avviso
+SmartScreen. Gli aggiornamenti sono firmati con la chiave del progetto e l'app rifiuta ogni altro
+pacchetto.
+
+Le release si preparano con `pwsh tools/release.ps1`, che richiede quella chiave e crea l'installer
+e `latest.json`. Vanno pubblicati insieme nella stessa release: le copie installate leggono
+`latest.json` per trovare gli aggiornamenti.
 
 ## Struttura
 
@@ -118,7 +126,9 @@ L'installer non è firmato: Windows mostra l'avviso SmartScreen alla prima esecu
 | `src-tauri/src/discovery.rs` | Ricerca delle TV sulla rete |
 | `src-tauri/src/dpapi.rs` | Cifratura della chiave con DPAPI |
 | `src-tauri/src/capture.rs` | Screenshot |
+| `src-tauri/src/update.rs` | Aggiornamenti dell'app |
 | `src-tauri/src/i18n.rs` | Messaggi nativi (italiano e inglese) |
+| `tools/release.ps1` | Build di rilascio firmata |
 | `tools/screenshots/` | Generatore degli screenshot e della demo in `docs/img` |
 | `src-tauri/src/share.rs` | Server temporaneo per l'invio delle immagini |
 
@@ -130,7 +140,8 @@ Le idee rimandate sono in [`ROADMAP.md`](ROADMAP.md) (in inglese).
 
 - Il software è fornito «così com'è», senza garanzie di alcun tipo, come indicato nella
   [licenza MIT](LICENSE). Usalo solo con dispositivi tuoi o che sei autorizzato a controllare.
-- Non raccoglie dati e non invia nulla fuori dalla tua rete locale.
+- Non raccoglie dati. L'unico collegamento fuori dalla rete locale è con GitHub, per cercare gli
+  aggiornamenti (poco dopo l'avvio e ogni 6 ore) e scaricarli quando lo chiedi.
 - Le licenze di terze parti sono elencate in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 - Per segnalare un problema di sicurezza vedi [`SECURITY.md`](SECURITY.md).
 

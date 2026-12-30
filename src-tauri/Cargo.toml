@@ -1,6 +1,6 @@
 [package]
 name = "tv-tray"
-version = "0.4.1"
+version = "0.5.0"
 description = "Quick control of an LG webOS TV from the Windows system tray"
 license = "MIT"
 edition = "2021"
@@ -29,3 +29,5 @@ tokio-tungstenite = { version = "0.24", features = ["native-tls"] }
 native-tls = "0.2"
 futures-util = "0.3"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls"] }
+tauri-plugin-notification = "2"

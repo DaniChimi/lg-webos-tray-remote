@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "TV Tray",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "identifier": "app.tvtray",
   "build": {
     "frontendDist": "../ui"
@@ -26,6 +26,13 @@
     ],
     "security": {
       "csp": null
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQ0RkZERjAwQUI3NzU5RjMKUldUeldYZXJBTi8vMUVQRE85SXkrQW1Fa2dmdjVnVzg1Mm1iUXZmazFTaVg3elZacll6d0JsMWQK",
+      "endpoints": ["https://github.com/DaniChimi/lg-webos-tray-remote/releases/latest/download/latest.json"],
+      "requireSignedVersion": true
     }
   },
   "bundle": {

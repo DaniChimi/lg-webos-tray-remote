@@ -111,6 +111,9 @@
   .foot { flex: none; min-height: 34px; padding: 8px 14px; display: flex; align-items: center; gap: 10px;
     font-size: 12px; background: var(--glass); border-top: 1px solid var(--line); box-shadow: var(--shine); }
   .ver { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; opacity: .8; }
+  #update { flex: none; min-height: 26px; padding: 2px 10px; font-size: 12px; }
+  #update[hidden] { display: none; }
+  #update:not([hidden]) + .ver { display: none; }
   #msg { flex: 1; min-width: 0; color: var(--muted); font-size: 12px; }
   #msg.err { color: var(--bad); }
   button.icon { width: 36px; min-height: 36px; padding: 0; font-size: 17px; line-height: 1; background: transparent;
@@ -344,7 +347,7 @@
   </div>
   </div>
 
-  <footer class="foot"><div id="msg" role="status"></div><span class="ver" data-i18n-title="version" title="Versione di TV Tray">v 0.4.1</span></footer>
+  <footer class="foot"><div id="msg" role="status"></div><button id="update" class="primary" hidden></button><span class="ver" data-i18n-title="version" title="Versione di TV Tray">v 0.5.0</span></footer>
 
   <div id="finder" class="overlay" hidden>
     <header>
@@ -369,7 +372,7 @@
       <select id="flang"><option value="auto" data-i18n="lang_auto">Automatica (sistema)</option><option value="it">Italiano</option><option value="en">English</option></select>
     </section>
     </div>
-    <footer class="foot"><div id="msg3" class="msg"></div><span class="ver" data-i18n-title="version" title="Versione di TV Tray">v 0.4.1</span></footer>
+    <footer class="foot"><div id="msg3" class="msg"></div><span class="ver" data-i18n-title="version" title="Versione di TV Tray">v 0.5.0</span></footer>
   </div>
 
   <div id="settings" class="overlay" hidden>
@@ -416,7 +419,7 @@
       <p class="hint" data-i18n="unlink_hint">La toglie dalle TV salvate e dimentica IP, MAC e pairing. Sulla TV la voce dell'app resta nell'elenco dispositivi.</p>
     </section>
     </div>
-    <footer class="foot"><div id="msg2" role="status" class="msg"></div><span class="ver" data-i18n-title="version" title="Versione di TV Tray">v 0.4.1</span></footer>
+    <footer class="foot"><div id="msg2" role="status" class="msg"></div><span class="ver" data-i18n-title="version" title="Versione di TV Tray">v 0.5.0</span></footer>
   </div>
 </main>
 
@@ -427,6 +430,7 @@
 const DICT = {
   it: {
     tv_title: 'TV LG', st_waiting: 'in attesa…', st_unpaired: 'non collegata', st_connected: 'connessa', st_unreachable: 'non raggiungibile',
+    update_to: 'Aggiorna alla {version}', updating: 'Scarico…', updating_pct: 'Scarico… {pct}%', update_restart: 'TV Tray si chiude e si riapre da sola',
     st_standby: 'in standby', st_waking: 'in accensione…',
     settings: 'Impostazioni', power: 'Spegni', power_title: 'Spegni la TV', wake: 'Accendi', wake_title: 'Accendi con Wake-on-LAN',
     mute: 'Muto', audio: 'Audio', vol_down: 'Volume giù', vol_up: 'Volume su', input: 'Ingresso', input_ph: 'Ingresso…',
@@ -460,6 +464,7 @@ const DICT = {
   },
   en: {
     tv_title: 'LG TV', st_waiting: 'waiting…', st_unpaired: 'not paired', st_connected: 'connected', st_unreachable: 'unreachable',
+    update_to: 'Update to {version}', updating: 'Downloading…', updating_pct: 'Downloading… {pct}%', update_restart: 'TV Tray closes and reopens by itself',
     st_standby: 'standby', st_waking: 'powering on…',
     settings: 'Settings', power: 'Power off', power_title: 'Turn the TV off', wake: 'Power on', wake_title: 'Power on with Wake-on-LAN',
     mute: 'Mute', audio: 'Sound', vol_down: 'Volume down', vol_up: 'Volume up', input: 'Input', input_ph: 'Input…',
@@ -626,7 +631,7 @@ for (const id of ['lang', 'flang']) {
     try {
       renderSettings(await invoke('set_language', { lang: e.target.value }));
       paintFinder();   // the finder status and list are redrawn in the new language
-      paintStatus();   // rewrites the status in the new language
+      paintUpdate(); paintStatus();   // rewrites the status in the new language
       say(t('settings_saved'));
     } catch (err) { say(String(err), true); }
   });
@@ -1016,6 +1021,26 @@ window.addEventListener('focus', () => {
 });
 applyLang((navigator.language || 'en').slice(0, 2));   // until the configuration arrives
 window.__TAURI__?.app?.getVersion?.().then(v => { document.querySelectorAll('.ver').forEach(e => { e.textContent = 'v ' + v; }); }).catch(() => {});
+// ---- App update: the button replaces the version number when a newer one is available.
+let newVersion = null, updating = false, updatePct = null;
+function paintUpdate() {
+  const b = $('update');
+  b.hidden = !newVersion; b.disabled = updating;
+  if (!newVersion) return;
+  b.title = t('update_restart');
+  b.textContent = !updating ? t('update_to', { version: newVersion })
+    : updatePct === null ? t('updating') : t('updating_pct', { pct: updatePct });
+}
+$('update').onclick = () => run(async () => {
+  updating = true; updatePct = null; paintUpdate();
+  // When it works the installer closes the app: only a failure comes back here.
+  try { await invoke('install_update'); } finally { updating = false; paintUpdate(); }
+});
+const showUpdate = (v) => { if (!updating) { newVersion = v; paintUpdate(); } };
+window.__TAURI__?.event?.listen('app-update', (e) => showUpdate(e.payload)).catch(() => {});
+window.__TAURI__?.event?.listen('update-progress', (e) => { updatePct = e.payload; paintUpdate(); }).catch(() => {});
+invoke('get_update').then(showUpdate).catch(() => {});
+
 window.__TAURI__?.event?.listen('tv-status', (e) => applyStatus(e.payload))
   .catch((e) => say(String(e), true));
 init();
