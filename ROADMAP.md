@@ -1,6 +1,33 @@
 # TV Tray — possible next steps
 
-Ideas deferred after version 0.3.0. None is implemented; the order is not a priority.
+Ideas deferred after version 0.5.1. None is implemented; the order is not a priority.
+
+## Saved TVs: next steps
+
+Version 0.4.0 saves several TVs and switches between them from the panel title.
+
+- Rename and remove any saved TV from the title menu, not only the one in use from Settings.
+- Switch TV from the tray icon's right-click menu as well.
+- Recognise the network the PC is on (gateway MAC or Wi-Fi name) and pick the TV saved for it,
+  instead of probing every saved TV.
+- Remember for each TV that it rejects the signed pairing manifest, so the first rejected
+  attempt is skipped at every start.
+- Choose the order of the TVs in the menu.
+
+## Trust
+
+- Code-signed installer, so Windows no longer shows the SmartScreen warning.
+
+## Clearer errors
+
+- Commands the TV refuses with “insufficient permissions”: say which feature is not available
+  on that TV instead of showing the raw error.
+
+## Picture settings
+
+Brightness, contrast and picture mode need the `WRITE_SETTINGS` permission, which recent
+firmware grants only to the signed manifest that it now rejects. To explore: whether another
+SSAP path or the SSH module below can change them.
 
 ## SSH module (Developer Mode)
 
