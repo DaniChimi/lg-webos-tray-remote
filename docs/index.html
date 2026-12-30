@@ -139,7 +139,7 @@
   <section id="features">
     <div class="wrap">
       <h2 data-i18n="f_title">Everything you reach for the remote for</h2>
-      <p class="sub" data-i18n="f_sub">One click on the tray icon opens a compact panel. It works over the TV's local control protocol, so it is fast and nothing leaves your network.</p>
+      <p class="sub" data-i18n="f_sub">One click on the tray icon opens a compact panel. It works over the TV's local control protocol, so it is fast and your commands never leave your network.</p>
       <div class="grid">
         <div class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></span><h3 data-i18n="f1_t">Power and Wake-on-LAN</h3><p data-i18n="f1_p">Turn the TV off and back on from the PC. The MAC address is detected for you.</p></div>
         <div class="card"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg></span><h3 data-i18n="f2_t">Volume, inputs, apps</h3><p data-i18n="f2_p">Volume and mute, switch HDMI inputs and launch installed apps from a list.</p></div>
@@ -181,7 +181,7 @@
       </details>
       <details>
         <summary data-i18n="q2_q">Is it safe? What does it store?</summary>
-        <p data-i18n="q2_a">The app talks only to your TV on the local network. The pairing key is encrypted with Windows data protection and valid only for your user; no key is in the code. It is open source, so you can read exactly what it does.</p>
+        <p data-i18n="q2_a">The app talks to your TV on the local network; outside it, it only contacts GitHub to look for updates and download them. The pairing key is encrypted with Windows data protection and valid only for your user; no key is in the code. It is open source, so you can read exactly what it does.</p>
       </details>
       <details>
         <summary data-i18n="q3_q">Which TVs are supported?</summary>
@@ -225,7 +225,7 @@ const DICT = {
     meta_default: 'Windows 10 and 11 · free and open source (MIT)',
     meta_version: 'Version {v} · {size} MB · Windows 10 and 11 · free and open source (MIT)',
     f_title: 'Everything you reach for the remote for',
-    f_sub: "One click on the tray icon opens a compact panel. It works over the TV's local control protocol, so it is fast and nothing leaves your network.",
+    f_sub: "One click on the tray icon opens a compact panel. It works over the TV's local control protocol, so it is fast and your commands never leave your network.",
     f1_t: 'Power and Wake-on-LAN', f1_p: 'Turn the TV off and back on from the PC. The MAC address is detected for you.',
     f2_t: 'Volume, inputs, apps', f2_p: 'Volume and mute, switch HDMI inputs and launch installed apps from a list.',
     f3_t: 'Keys, mouse and number pad', f3_p: 'Directional pad, a trackpad for the TV pointer, and digits to pick a channel by number.',
@@ -245,7 +245,7 @@ const DICT = {
     q1_q: 'Windows shows a SmartScreen warning',
     q1_a: 'The installer is not code-signed yet, so Windows warns about an unknown publisher. Choose “More info”, then “Run anyway”. You can check the download against the SHA-256 shown below.',
     q2_q: 'Is it safe? What does it store?',
-    q2_a: 'The app talks only to your TV on the local network. The pairing key is encrypted with Windows data protection and valid only for your user; no key is in the code. It is open source, so you can read exactly what it does.',
+    q2_a: 'The app talks to your TV on the local network; outside it, it only contacts GitHub to look for updates and download them. The pairing key is encrypted with Windows data protection and valid only for your user; no key is in the code. It is open source, so you can read exactly what it does.',
     q3_q: 'Which TVs are supported?', q3_a: 'LG TVs running webOS. It has been tested on a webOS 25 TV; other models and versions are not verified.',
     q4_q: 'My TV is not found', q4_a: 'Make sure the TV is on and on the same network, then use “Search again”. You can also enter its IP address by hand with “Enter IP”.',
     q5_q: 'Pairing fails with “blacklisted certificate detected”',
@@ -264,7 +264,7 @@ const DICT = {
     meta_default: 'Windows 10 e 11 · gratuita e open source (MIT)',
     meta_version: 'Versione {v} · {size} MB · Windows 10 e 11 · gratuita e open source (MIT)',
     f_title: 'Tutto quello per cui prendi il telecomando',
-    f_sub: 'Un clic sull’icona nella barra apre un pannello compatto. Usa il protocollo di controllo locale della TV: è veloce e nulla esce dalla tua rete.',
+    f_sub: 'Un clic sull’icona nella barra apre un pannello compatto. Usa il protocollo di controllo locale della TV: è veloce e i tuoi comandi non escono dalla tua rete.',
     f1_t: 'Accensione e Wake-on-LAN', f1_p: 'Spegni e riaccendi la TV dal PC. L’indirizzo MAC viene rilevato da solo.',
     f2_t: 'Volume, ingressi, app', f2_p: 'Volume e muto, cambio ingresso HDMI e avvio delle app installate da un elenco.',
     f3_t: 'Tasti, mouse e tastierino', f3_p: 'Croce direzionale, un trackpad per il puntatore della TV e le cifre per scegliere un canale.',
@@ -284,7 +284,7 @@ const DICT = {
     q1_q: 'Windows mostra un avviso SmartScreen',
     q1_a: 'L’installer non è ancora firmato digitalmente, quindi Windows avvisa di un editore sconosciuto. Scegli «Ulteriori informazioni» e poi «Esegui comunque». Puoi verificare il file con lo SHA-256 indicato qui sotto.',
     q2_q: 'È sicura? Cosa memorizza?',
-    q2_a: 'L’app parla solo con la tua TV sulla rete locale. La chiave di collegamento è cifrata con la protezione dati di Windows ed è valida solo per il tuo utente; nessuna chiave è nel codice. È open source: puoi leggere esattamente cosa fa.',
+    q2_a: 'L’app parla con la tua TV sulla rete locale; all’esterno contatta solo GitHub, per cercare e scaricare gli aggiornamenti. La chiave di collegamento è cifrata con la protezione dati di Windows ed è valida solo per il tuo utente; nessuna chiave è nel codice. È open source: puoi leggere esattamente cosa fa.',
     q3_q: 'Quali TV sono supportate?', q3_a: 'TV LG con webOS. È stata provata su una TV con webOS 25; altri modelli e versioni non sono verificati.',
     q4_q: 'La mia TV non viene trovata', q4_a: 'Controlla che la TV sia accesa e sulla stessa rete, poi usa «Cerca di nuovo». Puoi anche inserire l’indirizzo IP a mano con «Inserisci IP».',
     q5_q: 'Il collegamento fallisce con «blacklisted certificate detected»',

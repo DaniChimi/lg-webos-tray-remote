@@ -7,6 +7,7 @@ mod i18n;
 mod monitor;
 mod share;
 mod ssap;
+mod update;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -905,6 +906,8 @@ fn main() {
             show_panel(app, None);
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
@@ -926,6 +929,8 @@ fn main() {
                 monitor: monitor::Shared::default(),
             });
             tauri::async_runtime::spawn(monitor::run(app.handle().clone()));
+            app.manage(update::Updates::default());
+            tauri::async_runtime::spawn(update::run(app.handle().clone()));
             if rewrite {
                 // migration: old single-TV format, or a plain-text key to encrypt
                 let _ = app.state::<AppState>().persist();
@@ -990,7 +995,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_config, save_config, pair, tv_request, tv_button, wake, power_off, discover_tvs, unpair,
             add_tv, select_tv, reachable_tvs, tv_pointer, get_autostart, set_autostart, screenshot, reveal_file, send_file, set_language,
-            get_status
+            get_status, update::get_update, update::install_update
         ])
         .run(tauri::generate_context!())
         .expect("error while starting the app");

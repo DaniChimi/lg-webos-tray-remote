@@ -76,6 +76,9 @@ fn it(key: &str) -> Option<&'static str> {
         "pairing_closed" => "connessione chiusa durante il pairing",
         "pairing_expired" => "pairing scaduto: accetta il prompt sulla TV",
         "connect_timeout" => "TV non raggiungibile (timeout)",
+        "update_title" => "TV Tray {version} è disponibile",
+        "update_body" => "Apri il pannello e premi Aggiorna.",
+        "update_failed" => "aggiornamento non riuscito: {err}",
         "needs_pairing" => "la TV non è collegata: premi «Collega TV» nelle impostazioni",
         "already_off" => "la TV è già spenta",
         "conn_closed" => "connessione chiusa",
@@ -116,6 +119,9 @@ fn en(key: &str) -> Option<&'static str> {
         "pairing_closed" => "connection closed during pairing",
         "pairing_expired" => "pairing timed out: accept the prompt on the TV",
         "connect_timeout" => "TV unreachable (timeout)",
+        "update_title" => "TV Tray {version} is available",
+        "update_body" => "Open the panel and press Update.",
+        "update_failed" => "update failed: {err}",
         "needs_pairing" => "the TV is not paired: press “Pair TV” in the settings",
         "already_off" => "the TV is already off",
         "conn_closed" => "connection closed",
@@ -141,7 +147,7 @@ mod tests {
             "ip_invalid", "tv_unknown", "mac_undetected", "tv_no_image", "file_missing", "folder_blocked", "file_too_big", "image_unreadable",
             "tv_ip_unset", "pc_ip_unknown", "pointer_invalid", "mac_format", "mac_invalid", "mac_unset",
             "wol_failed", "tray_open", "tray_off", "tray_quit", "tray_tooltip", "dlg_images", "pairing_closed",
-            "pairing_expired", "connect_timeout", "needs_pairing", "already_off", "conn_closed", "tv_timeout", "no_socket",
+            "pairing_expired", "connect_timeout", "needs_pairing", "update_title", "update_body", "update_failed", "already_off", "conn_closed", "tv_timeout", "no_socket",
             "pointer_failed", "http_incomplete", "body_invalid", "not_https", "unresolvable", "not_file",
         ] {
             assert!(it(k).is_some() && en(k).is_some(), "missing key: {k}");

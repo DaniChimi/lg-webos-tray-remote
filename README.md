@@ -58,6 +58,8 @@ the TV. It uses the TV's local control protocol (SSAP, port 3001).
 - **Send image:** shows a JPG or PNG from the PC in the TV's browser. The image is resized to
   1920×1080 before sending; the original is not touched.
 - **Language:** English and Italian, selectable in Settings (follows Windows by default).
+- **Updates:** when a new version is out, Windows shows a notification and the panel an
+  **Update** button that downloads and installs it.
 - **TV discovery** on the network with guided pairing; optional start with Windows.
 - **Several TVs:** save more than one TV (for example at home and at the office), give each a
   name and switch from the menu that opens on the panel title. At startup, if only one saved TV
@@ -105,7 +107,12 @@ cargo tauri build         # NSIS installer in src-tauri\target\release\bundle\ns
 The interface is a single `ui/index.html` file (HTML, CSS and JavaScript, no bundler),
 embedded in the executable at build time.
 
-The installer is not signed: Windows shows the SmartScreen warning on first run.
+The installer has no Windows code-signing certificate: Windows shows the SmartScreen warning on
+first run. Updates are signed with the project's own key, and the app refuses any other package.
+
+Releases are prepared with `pwsh tools/release.ps1`, which needs that key and creates the installer
+and `latest.json`. Publish both in the same release: installed copies read `latest.json` to find
+updates.
 
 ## Layout
 
@@ -118,7 +125,9 @@ The installer is not signed: Windows shows the SmartScreen warning on first run.
 | `src-tauri/src/dpapi.rs` | Key encryption with DPAPI |
 | `src-tauri/src/capture.rs` | Screenshots |
 | `src-tauri/src/share.rs` | Temporary server for sending images |
+| `src-tauri/src/update.rs` | App updates |
 | `src-tauri/src/i18n.rs` | Native messages (English and Italian) |
+| `tools/release.ps1` | Signed release build |
 | `tools/screenshots/` | Generator of the screenshots and the demo in `docs/img` |
 
 ## Roadmap
@@ -129,7 +138,8 @@ Deferred ideas are in [`ROADMAP.md`](ROADMAP.md).
 
 - The software is provided "as is", without warranty of any kind, as stated in the
   [MIT licence](LICENSE). Use it only with devices you own or are allowed to control.
-- It collects no data and sends nothing outside your local network.
+- It collects no data. The only connection outside your local network is to GitHub, to look for
+  updates (shortly after start and every 6 hours) and to download them when you ask.
 - Third-party licences are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 - To report a security problem, see [`SECURITY.md`](SECURITY.md).
 
