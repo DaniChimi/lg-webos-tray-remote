@@ -19,6 +19,7 @@
     get_config: cfg, pair: cfg, save_config: cfg, set_language: cfg,
     select_tv: ({ id }) => { S.active = id; return cfg(); },
     get_autostart: () => true, reachable_tvs: () => [S.active], discover_tvs: () => [],
+    get_status: () => ({ seq: 0, tv: S.active, link: 'on', volume: S.active === 'home' ? 18 : 12, muted: false }),
     tv_button: () => null, tv_pointer: () => null,
     tv_request: ({ uri }) =>
       uri.endsWith('getVolume') ? { volumeStatus: { volume: S.active === 'home' ? 18 : 12, muteStatus: false } }
@@ -28,6 +29,7 @@
   };
   window.__TAURI__ = {
     core: { invoke: async (cmd, args) => { if (!H[cmd]) throw new Error('stub: ' + cmd); return H[cmd](args || {}); } },
+    event: { listen: async (name, fn) => { (window.__listeners ??= {})[name] = fn; return () => {}; } },
     app: { getVersion: async () => '0.4.0' },
   };
 })();

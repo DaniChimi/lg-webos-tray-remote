@@ -46,6 +46,9 @@
   .content .seg button { min-height: 26px; padding: 2px 11px; }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
   .dot.on { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 28%, transparent), 0 0 12px var(--ok); }
+  .dot.wait { background: var(--warn, #e0a030); animation: dotwait 1.2s ease-in-out infinite; }
+  @keyframes dotwait { 50% { opacity: .35; } }
+  @media (prefers-reduced-motion: reduce) { .dot.wait { animation: none; } }
   .dot.off { background: var(--bad); box-shadow: 0 0 10px color-mix(in srgb, var(--bad) 70%, transparent); }
   header h1 { font-size: 14px; margin: 0; font-weight: 600; flex: 1; letter-spacing: -.01em; }
   header .sub { color: var(--muted); font-size: 12px; }
@@ -336,7 +339,7 @@
   </section>
 
   <div class="row actions">
-    <button id="shot" class="grow" data-i18n-title="shot_title" title="Salva lo schermo della TV in Immagini\TV Screenshots"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg><span data-i18n="shot">Screenshot</span></button>
+    <button id="shot" class="grow" data-i18n-title="shot_title" title="Salva lo schermo della TV in Download\TV Screenshots"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg><span data-i18n="shot">Screenshot</span></button>
     <button id="sendfile" class="grow" data-i18n-title="file_title" title="Mostra un'immagine del PC sulla TV (JPG o PNG, ridotta a 1920×1080)"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></svg><span data-i18n="file">Invia immagine</span></button>
   </div>
   </div>
@@ -424,6 +427,7 @@
 const DICT = {
   it: {
     tv_title: 'TV LG', st_waiting: 'in attesa…', st_unpaired: 'non collegata', st_connected: 'connessa', st_unreachable: 'non raggiungibile',
+    st_standby: 'in standby', st_waking: 'in accensione…',
     settings: 'Impostazioni', power: 'Spegni', power_title: 'Spegni la TV', wake: 'Accendi', wake_title: 'Accendi con Wake-on-LAN',
     mute: 'Muto', audio: 'Audio', vol_down: 'Volume giù', vol_up: 'Volume su', input: 'Ingresso', input_ph: 'Ingresso…',
     remote: 'Telecomando', remote_mode: 'Modalità telecomando', keys: 'Tasti', mouse: 'Mouse',
@@ -433,7 +437,7 @@ const DICT = {
     pad_hint: 'il cursore resta nel riquadro · Esc per uscire', pad_hint_locked: 'clic = clic · tasto destro = indietro · Esc per uscire',
     apps: 'App', apps_ph: 'Avvia app…', text: 'Testo', kbd_ph: 'Scrivi qui per scrivere sulla TV',
     kbd_title: 'Seleziona un campo sulla TV, poi scrivi. Invio, ⌫ e frecce vengono inoltrati.', kbd_aria: 'Tastiera PC verso la TV',
-    toast_ph: 'Messaggio a schermo', send: 'Invia', shot: 'Screenshot', shot_title: 'Salva lo schermo della TV in Immagini\\TV Screenshots',
+    toast_ph: 'Messaggio a schermo', send: 'Invia', shot: 'Screenshot', shot_title: 'Salva lo schermo della TV in Download\\TV Screenshots',
     file: 'Invia immagine', file_title: "Mostra un'immagine del PC sulla TV (JPG o PNG, ridotta a 1920×1080)", version: 'Versione di TV Tray',
     finder_title: 'Ricerca TV', close: 'Chiudi', scanning: 'Scansione della rete in corso…', search_again: 'Cerca di nuovo', enter_ip: 'Inserisci IP',
     back: 'Torna ai comandi', saved: 'TV in uso', ip_addr: 'Indirizzo IP', pairing: 'Pairing', file_label: 'File', edit: 'Modifica',
@@ -456,6 +460,7 @@ const DICT = {
   },
   en: {
     tv_title: 'LG TV', st_waiting: 'waiting…', st_unpaired: 'not paired', st_connected: 'connected', st_unreachable: 'unreachable',
+    st_standby: 'standby', st_waking: 'powering on…',
     settings: 'Settings', power: 'Power off', power_title: 'Turn the TV off', wake: 'Power on', wake_title: 'Power on with Wake-on-LAN',
     mute: 'Mute', audio: 'Sound', vol_down: 'Volume down', vol_up: 'Volume up', input: 'Input', input_ph: 'Input…',
     remote: 'Remote', remote_mode: 'Remote mode', keys: 'Keys', mouse: 'Mouse',
@@ -465,7 +470,7 @@ const DICT = {
     pad_hint: 'the cursor stays in the area · Esc to exit', pad_hint_locked: 'click = click · right button = back · Esc to exit',
     apps: 'Apps', apps_ph: 'Launch app…', text: 'Text', kbd_ph: 'Type here to type on the TV',
     kbd_title: 'Select a field on the TV, then type. Enter, ⌫ and arrows are forwarded.', kbd_aria: 'PC keyboard to the TV',
-    toast_ph: 'On-screen message', send: 'Send', shot: 'Screenshot', shot_title: 'Save the TV screen to Pictures\\TV Screenshots',
+    toast_ph: 'On-screen message', send: 'Send', shot: 'Screenshot', shot_title: 'Save the TV screen to Downloads\\TV Screenshots',
     file: 'Send image', file_title: 'Show an image from this PC on the TV (JPG or PNG, resized to 1920×1080)', version: 'TV Tray version',
     finder_title: 'Find TV', close: 'Close', scanning: 'Scanning the network…', search_again: 'Search again', enter_ip: 'Enter IP',
     back: 'Back to controls', saved: 'TV in use', ip_addr: 'IP address', pairing: 'Pairing', file_label: 'File', edit: 'Edit',
@@ -577,8 +582,8 @@ window.addEventListener('blur', closeTvMenu);
 function clearTvData() {
   $('volume').textContent = '–';
   $('inputs').length = 1; $('apps').length = 1;
-  $('dot').className = 'dot';
-  $('sub').textContent = t('st_waiting');
+  listsOf = null;
+  status = { ...NO_STATUS }; paintStatus();
 }
 
 let manualChoice = false;   // a TV picked by the user is not switched automatically on focus
@@ -593,7 +598,7 @@ async function switchTo(id) {
     say(t('accept_prompt'));
     renderSettings(await invoke('pair'));
   }
-  await refresh(); await loadLists();
+  await syncStatus();
   say(t('tv_switched', { name: tvLabel(cfg) }));
 }
 
@@ -621,7 +626,7 @@ for (const id of ['lang', 'flang']) {
     try {
       renderSettings(await invoke('set_language', { lang: e.target.value }));
       paintFinder();   // the finder status and list are redrawn in the new language
-      run(refresh);    // rewrites the status in the new language
+      paintStatus();   // rewrites the status in the new language
       say(t('settings_saved'));
     } catch (err) { say(String(err), true); }
   });
@@ -637,45 +642,78 @@ $('autostart').addEventListener('change', async (e) => {
 });
 const closeSettings = () => { $('settings').hidden = true; };
 const tv = (uri, payload) => invoke('tv_request', { uri, payload: payload ?? {} });
-const run = async (fn) => { try { await fn(); } catch (e) { say(String(e), true); setState(false); } };
+const run = async (fn) => { try { await fn(); } catch (e) { say(String(e), true); } };
 
-function setState(on, detail) {
-  if (on === null) {   // no TV paired
-    $('dot').className = 'dot';
-    $('sub').textContent = t('st_unpaired');
-    return;
-  }
-  $('dot').className = 'dot ' + (on ? 'on' : 'off');
-  $('sub').textContent = on ? (detail || t('st_connected')) : t('st_unreachable');
-}
+// ---- Live status. The backend listens to the TV and sends an event at every change
+// (connection, power, volume): the dot never depends on the outcome of a command.
+let lastSeq = 0;
+const NO_STATUS = { tv: null, link: 'connecting', volume: null, muted: null };
+let status = { ...NO_STATUS };
+let hasTv = false;      // true if a TV is configured and paired
+let listsOf = null;     // id of the TV whose inputs and apps were loaded since it came on
 
-let hasTv = false;   // true if a TV is configured and paired
-
-async function refresh() {
-  if (!hasTv) { setState(null); return; }
-  const r = await tv('ssap://audio/getVolume');
-  const v = r.volumeStatus || r;
-  $('volume').textContent = v.volume ?? '–';
-  if ($('apps').length <= 1) loadLists();   // lists lost if the TV did not answer at startup
-  muted = !!(v.muteStatus ?? v.mute);
+const LINKS = {   // class of the dot, text
+  connecting: ['', 'st_waiting'], unpaired: ['', 'st_unpaired'], offline: ['off', 'st_unreachable'],
+  standby: ['off', 'st_standby'], waking: ['wait', 'st_waking'], on: ['on', 'st_connected'],
+};
+function paintStatus() {
+  const [dot, text] = LINKS[status.link] ?? LINKS.connecting;
+  $('dot').className = 'dot ' + dot;
+  $('sub').textContent = t(text);
+  $('volume').textContent = (status.link === 'on' ? status.volume : null) ?? '–';
+  muted = !!status.muted;
   $('mute').classList.toggle('is-muted', muted);
-  $('mute').querySelector('.lbl').dataset.i18n = muted ? 'audio' : 'mute';
-  $('mute').querySelector('.lbl').textContent = muted ? t('audio') : t('mute');
-  setState(true);
+  const lbl = $('mute').querySelector('.lbl');
+  lbl.dataset.i18n = muted ? 'audio' : 'mute';
+  lbl.textContent = t(lbl.dataset.i18n);
 }
 
-async function loadLists() {
-  try {
-    const i = await tv('ssap://tv/getExternalInputList');
+function applyStatus(s) {
+  if (s.tv !== (lastCfg?.active ?? null)) return;   // late news from the previous TV
+  if (s.seq < lastSeq) return;   // a reply overtaken by a newer event
+  lastSeq = s.seq;
+  status = s; paintStatus();
+  if (s.link !== 'on') { listsOf = null; return; }
+  if (listsOf !== s.tv) { listsOf = s.tv; loadLists(s.tv); }
+}
+const syncStatus = async () => applyStatus(await invoke('get_status'));
+
+// The TV reports volume changes by itself; this covers the ones that do not.
+let volTimer = null;
+function checkVolume() {
+  clearTimeout(volTimer);
+  volTimer = setTimeout(async () => {
+    const id = status.tv;
+    try {
+      const r = await tv('ssap://audio/getVolume');
+      const v = r.volumeStatus || r;
+      if (status.tv !== id || status.link !== 'on') return;
+      status = { ...status, volume: v.volume ?? status.volume, muted: v.muteStatus ?? v.muted ?? v.mute ?? status.muted };
+      paintStatus();
+    } catch (_) {}
+  }, 600);
+}
+
+// A TV that has just come on may not have its lists ready: a few more attempts.
+async function loadLists(id, attempt = 1) {
+  const current = () => listsOf === id;
+  const [inputs, apps] = await Promise.allSettled([
+    tv('ssap://tv/getExternalInputList'),
+    tv('ssap://com.webos.applicationManager/listLaunchPoints'),
+  ]);
+  if (!current()) return;
+  if (inputs.status === 'fulfilled') {
     const sel = $('inputs'); sel.length = 1;
-    (i.devices || []).forEach(d => sel.add(new Option(d.label + (d.connected ? ' •' : ''), d.id)));
-  } catch (_) {}
-  try {
-    const a = await tv('ssap://com.webos.applicationManager/listLaunchPoints');
+    (inputs.value.devices || []).forEach(d => sel.add(new Option(d.label + (d.connected ? ' •' : ''), d.id)));
+  }
+  if (apps.status === 'fulfilled') {
     const sel = $('apps'); sel.length = 1;
-    (a.launchPoints || []).sort((x, y) => x.title.localeCompare(y.title))
+    (apps.value.launchPoints || []).sort((x, y) => x.title.localeCompare(y.title))
       .forEach(p => sel.add(new Option(p.title, p.id)));
-  } catch (e) { say(t('apps_fail') + e, true); }
+  }
+  if (inputs.status === 'fulfilled' && apps.status === 'fulfilled') return;
+  if (attempt < 3) setTimeout(() => { if (current()) loadLists(id, attempt + 1); }, 3000);
+  else if (apps.status === 'rejected') say(t('apps_fail') + apps.reason, true);
 }
 
 // Automatic discovery of LG TVs on the network, and pairing.
@@ -734,7 +772,7 @@ async function connectTo(f) {
     $('finder').hidden = true;
     $('fmanualrow').hidden = true; $('fip').value = '';
     manualChoice = true;
-    await refresh(); await loadLists();
+    await syncStatus();
     say(t('tv_paired'));
   } catch (e) {
     fState = { k: 'fail', err: String(e) }; paintFinder();
@@ -743,7 +781,7 @@ async function connectTo(f) {
       if (lastCfg && !lastCfg.paired && lastCfg.active !== prev) renderSettings(await invoke('unpair'));
       if (prev && lastCfg?.active !== prev) renderSettings(await invoke('select_tv', { id: prev }));
     } catch (_) {}
-    setState(hasTv ? false : null);
+    clearTvData(); syncStatus().catch(() => {});
   }
 }
 
@@ -751,16 +789,15 @@ async function init() {
   renderSettings(await invoke('get_config'));
   await autoSelect();
   if (!lastCfg.paired) { await discover(); return; }
-  await run(async () => { await refresh(); await loadLists(); });
+  await run(syncStatus);
 }
 
-$('vup').onclick = () => run(async () => { await tv('ssap://audio/volumeUp'); await refresh(); });
-$('vdown').onclick = () => run(async () => { await tv('ssap://audio/volumeDown'); await refresh(); });
-$('mute').onclick = () => run(async () => { await tv('ssap://audio/setMute', { mute: !muted }); await refresh(); });
+$('vup').onclick = () => run(async () => { await tv('ssap://audio/volumeUp'); checkVolume(); });
+$('vdown').onclick = () => run(async () => { await tv('ssap://audio/volumeDown'); checkVolume(); });
+$('mute').onclick = () => run(async () => { await tv('ssap://audio/setMute', { mute: !muted }); checkVolume(); });
 $('power').onclick = () => run(async () => {
   const r = await invoke('power_off');   // detects and saves the MAC, then powers off
   renderSettings(await invoke('get_config'));
-  setState(false);
   if (r.warning) say(r.warning, true);
   else say(t('powering_off', { mac: r.mac }));
 });
@@ -816,10 +853,10 @@ $('unlink').onclick = () => {
     $('settings').hidden = true;
     if (cfg.tvs.length) {   // another saved TV takes its place
       say(t('tv_removed'));
-      await refresh(); await loadLists();
+      await syncStatus();
       return;
     }
-    setState(null);
+    await syncStatus();
     $('finder').hidden = false;
     fState = { k: 'unlinked' }; paintFinder();
     say('');
@@ -866,7 +903,7 @@ kbd.addEventListener('keydown', (e) => {
 // PC trackpad → TV pointer (Magic Remote).
 const pad = $('pad');
 const SENS = 2.0;                       // movement multiplier
-let accX = 0, accY = 0, padTimer = null, padWarned = false;
+let accX = 0, accY = 0, padTimer = null, padBusy = false, padWarned = false;
 const padErr = (e) => { if (!padWarned) { padWarned = true; say(String(e), true); } };
 
 function setMode(mode) {
@@ -884,12 +921,20 @@ function flushPad() {
   padTimer = null;
   const dx = Math.round(accX), dy = Math.round(accY);
   accX -= dx; accY -= dy;
-  if (dx || dy) invoke('tv_pointer', { kind: 'move', dx, dy }).catch(padErr);
+  if (!dx && !dy) return;
+  // One move at a time: on a slow network the next ones add up instead of queueing,
+  // so the pointer does not keep moving after the hand has stopped.
+  padBusy = true;
+  invoke('tv_pointer', { kind: 'move', dx, dy }).catch(padErr)
+    .finally(() => { padBusy = false; if (accX || accY) schedulePad(); });
+}
+function schedulePad() {
+  if (!padTimer && !padBusy) padTimer = setTimeout(flushPad, 16);   // about 60 sends per second
 }
 pad.addEventListener('pointermove', (e) => {
   if (!padLocked()) return;   // the pointer only moves with the cursor locked, so it can never run out of room
   accX += e.movementX * SENS; accY += e.movementY * SENS;
-  if (!padTimer) padTimer = setTimeout(flushPad, 16);   // about 60 sends per second
+  schedulePad();
 });
 pad.addEventListener('click', () => {
   if (!padLocked()) { pad.requestPointerLock?.(); return; }   // the first click takes control; Esc gives it back
@@ -957,20 +1002,22 @@ $('pair').onclick = () => run(async () => {
   say(t('accept_prompt'));
   await invoke('save_config', { ip: $('ip').value, mac: $('mac').value || null, name: $('tvname').value });
   renderSettings(await invoke('pair'));
-  await refresh(); await loadLists(); say(t('tv_paired'));
+  await syncStatus(); say(t('tv_paired'));
 });
 
 window.addEventListener('focus', () => {
   run(async () => {
     // If the TV in use was not answering, another saved one may be reachable now.
-    if (!manualChoice && !$('dot').classList.contains('on') && await autoSelect()) await loadLists();
-    await refresh();
+    await syncStatus();
+    if (!manualChoice && ['connecting', 'offline'].includes(status.link) && await autoSelect()) await syncStatus();
   });
   // As soon as the panel opens you can already type on the TV.
   if ($('settings').hidden && $('finder').hidden && hasTv) kbd.focus();
 });
 applyLang((navigator.language || 'en').slice(0, 2));   // until the configuration arrives
 window.__TAURI__?.app?.getVersion?.().then(v => { document.querySelectorAll('.ver').forEach(e => { e.textContent = 'v ' + v; }); }).catch(() => {});
+window.__TAURI__?.event?.listen('tv-status', (e) => applyStatus(e.payload))
+  .catch((e) => say(String(e), true));
 init();
 </script>
 </body>

@@ -54,7 +54,7 @@ Usa il protocollo di controllo locale della TV (SSAP, porta 3001).
   (puntatore della TV), con clic, rotella e tasto destro = indietro; *Esc* restituisce il cursore.
 - **Testo:** la tastiera del PC scrive nel campo di testo attivo sulla TV.
 - **Messaggio a schermo:** mostra un avviso sulla TV.
-- **Screenshot:** salva lo schermo della TV in `Immagini\TV Screenshots`.
+- **Screenshot:** salva lo schermo della TV in `Download\TV Screenshots`.
 - **Invia immagine:** mostra un JPG o PNG del PC sul browser della TV. L'immagine viene ridotta
   a 1920×1080 prima dell'invio; l'originale non viene toccato.
 - **Lingua:** italiano e inglese, a scelta dalle Impostazioni (di default segue Windows).

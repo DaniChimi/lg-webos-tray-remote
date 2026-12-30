@@ -58,6 +58,7 @@ fn it(key: &str) -> Option<&'static str> {
         "mac_undetected" => "MAC non rilevato: la riaccensione da PC non è possibile",
         "tv_no_image" => "la TV non ha restituito l'immagine (contenuto protetto?)",
         "file_missing" => "file non trovato",
+        "folder_blocked" => "Windows non permette di salvare in {dir}: consenti TV Tray in Sicurezza di Windows → Protezione ransomware",
         "file_too_big" => "file troppo grande ({mb} MB): il limite è 40 MB",
         "image_unreadable" => "immagine non leggibile: {err}",
         "tv_ip_unset" => "IP della TV non impostato",
@@ -75,7 +76,8 @@ fn it(key: &str) -> Option<&'static str> {
         "pairing_closed" => "connessione chiusa durante il pairing",
         "pairing_expired" => "pairing scaduto: accetta il prompt sulla TV",
         "connect_timeout" => "TV non raggiungibile (timeout)",
-        "not_connected" => "non connesso",
+        "needs_pairing" => "la TV non è collegata: premi «Collega TV» nelle impostazioni",
+        "already_off" => "la TV è già spenta",
         "conn_closed" => "connessione chiusa",
         "tv_timeout" => "timeout risposta dalla TV",
         "no_socket" => "socketPath assente nella risposta",
@@ -96,6 +98,7 @@ fn en(key: &str) -> Option<&'static str> {
         "mac_undetected" => "MAC address not detected: powering on from the PC is not possible",
         "tv_no_image" => "the TV did not return the image (protected content?)",
         "file_missing" => "file not found",
+        "folder_blocked" => "Windows does not allow saving to {dir}: allow TV Tray in Windows Security → Ransomware protection",
         "file_too_big" => "file too large ({mb} MB): the limit is 40 MB",
         "image_unreadable" => "unreadable image: {err}",
         "tv_ip_unset" => "TV IP address not set",
@@ -113,7 +116,8 @@ fn en(key: &str) -> Option<&'static str> {
         "pairing_closed" => "connection closed during pairing",
         "pairing_expired" => "pairing timed out: accept the prompt on the TV",
         "connect_timeout" => "TV unreachable (timeout)",
-        "not_connected" => "not connected",
+        "needs_pairing" => "the TV is not paired: press “Pair TV” in the settings",
+        "already_off" => "the TV is already off",
         "conn_closed" => "connection closed",
         "tv_timeout" => "the TV did not reply in time",
         "no_socket" => "socketPath missing from the reply",
@@ -134,10 +138,10 @@ mod tests {
     #[test]
     fn every_italian_key_exists_in_english() {
         for k in [
-            "ip_invalid", "tv_unknown", "mac_undetected", "tv_no_image", "file_missing", "file_too_big", "image_unreadable",
+            "ip_invalid", "tv_unknown", "mac_undetected", "tv_no_image", "file_missing", "folder_blocked", "file_too_big", "image_unreadable",
             "tv_ip_unset", "pc_ip_unknown", "pointer_invalid", "mac_format", "mac_invalid", "mac_unset",
             "wol_failed", "tray_open", "tray_off", "tray_quit", "tray_tooltip", "dlg_images", "pairing_closed",
-            "pairing_expired", "connect_timeout", "not_connected", "conn_closed", "tv_timeout", "no_socket",
+            "pairing_expired", "connect_timeout", "needs_pairing", "already_off", "conn_closed", "tv_timeout", "no_socket",
             "pointer_failed", "http_incomplete", "body_invalid", "not_https", "unresolvable", "not_file",
         ] {
             assert!(it(k).is_some() && en(k).is_some(), "missing key: {k}");
