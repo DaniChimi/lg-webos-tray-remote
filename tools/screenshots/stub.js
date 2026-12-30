@@ -30,6 +30,6 @@
   window.__TAURI__ = {
     core: { invoke: async (cmd, args) => { if (!H[cmd]) throw new Error('stub: ' + cmd); return H[cmd](args || {}); } },
     event: { listen: async (name, fn) => { (window.__listeners ??= {})[name] = fn; return () => {}; } },
-    app: { getVersion: async () => '0.4.0' },
+    app: { getVersion: async () => '0.4.1' },
   };
 })();
