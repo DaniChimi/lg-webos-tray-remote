@@ -4,6 +4,7 @@ mod capture;
 mod discovery;
 mod dpapi;
 mod i18n;
+mod monitor;
 mod share;
 mod ssap;
 
@@ -86,6 +87,7 @@ struct AppState {
     ssap: tokio::sync::Mutex<ssap::Ssap>,
     cfg: Mutex<Config>,
     file: PathBuf,
+    monitor: monitor::Shared,
 }
 
 /// On-disk format of a saved TV: the pairing key is encrypted with DPAPI
@@ -335,6 +337,7 @@ async fn save_config(
     };
     state.persist()?;
     s.set_target(target_ip, key);
+    state.monitor.kick();
     Ok(out)
 }
 
@@ -379,6 +382,7 @@ async fn add_tv(
     };
     state.persist()?;
     s.set_target(target_ip, key);
+    state.monitor.kick();
     Ok(out)
 }
 
@@ -398,6 +402,7 @@ async fn select_tv(state: State<'_, AppState>, id: String) -> Result<PublicConfi
     if changed {
         state.persist()?;
         s.set_target(target_ip, key);
+        state.monitor.kick();
     }
     Ok(out)
 }
@@ -417,6 +422,7 @@ async fn unpair(state: State<'_, AppState>) -> Result<PublicConfig, String> {
     };
     state.persist()?;
     s.set_target(target_ip, key);
+    state.monitor.kick();
     Ok(out)
 }
 
@@ -462,13 +468,47 @@ fn sync_key(state: &AppState, s: &mut ssap::Ssap) -> Result<(), String> {
     Ok(())
 }
 
+/// The connection to the TV in use, opened if needed. The SSAP lock is only held to
+/// connect: commands wait for their reply without blocking each other.
+async fn session(state: &AppState) -> Result<ssap::Session, String> {
+    let mut s = state.ssap.lock().await;
+    let reused = s.current().is_some_and(|c| c.is_alive());
+    let res = s.session().await;
+    sync_key(state, &mut s)?;
+    if !reused && res.is_ok() {
+        state.monitor.kick();
+    }
+    res
+}
+
+/// Runs a command on the TV. It is repeated, on a new connection, only if it never
+/// left the PC: repeating one the TV may have received would apply it twice.
+async fn on_tv<T, F>(state: &AppState, run: impl Fn(ssap::Session) -> F) -> Result<T, String>
+where
+    F: std::future::Future<Output = Result<T, ssap::ReqError>>,
+{
+    match run(session(state).await?).await {
+        Err(ssap::ReqError::NotSent(_)) => run(session(state).await?).await.map_err(String::from),
+        r => r.map_err(String::from),
+    }
+}
+
+async fn request(state: &AppState, uri: &str, payload: Value) -> Result<Value, String> {
+    on_tv(state, |s| {
+        let payload = payload.clone();
+        async move { s.request(uri, payload).await }
+    })
+    .await
+}
+
 #[tauri::command]
 async fn pair(state: State<'_, AppState>) -> Result<PublicConfig, String> {
     let mut s = state.ssap.lock().await;
-    s.disconnect();
-    s.connect().await?;
+    let res = s.pair().await;
     sync_key(&state, &mut s)?;
     drop(s);
+    state.monitor.kick();
+    res?;
     // The TV is reachable: a good moment to store the MAC address.
     remember_mac(&state).await;
     Ok(public(&state.cfg.lock().unwrap(), &state.file))
@@ -480,18 +520,13 @@ async fn tv_request(
     uri: String,
     payload: Option<Value>,
 ) -> Result<Value, String> {
-    let mut s = state.ssap.lock().await;
-    let res = s.request(&uri, payload.unwrap_or_else(|| json!({}))).await;
-    sync_key(&state, &mut s)?;
-    res
+    request(&state, &uri, payload.unwrap_or_else(|| json!({}))).await
 }
 
 #[tauri::command]
 async fn tv_button(state: State<'_, AppState>, name: String) -> Result<(), String> {
-    let mut s = state.ssap.lock().await;
-    let res = s.button(&name).await;
-    sync_key(&state, &mut s)?;
-    res
+    let name = name.as_str();
+    on_tv(&state, |s| async move { s.button(name).await }).await
 }
 
 use discovery::{arp_lookup, fmt_mac};
@@ -534,11 +569,20 @@ async fn do_power_off(state: &AppState) -> Result<PowerResult, String> {
     } else {
         None
     };
-    let mut s = state.ssap.lock().await;
-    let res = s.request("ssap://system/turnOff", json!({})).await;
-    sync_key(state, &mut s)?;
-    res?;
-    Ok(PowerResult { mac, warning })
+    let s = session(state).await?;
+    // `turnOff` can switch on a TV that is already in standby.
+    let mut live = s.live();
+    let off = live.wait_for(|l| l.on.is_some() || !l.alive).await.is_ok_and(|l| l.on == Some(false));
+    if off {
+        return Err(i18n::t("already_off"));
+    }
+    state.monitor.set_waking(false);
+    // A TV that is shutting down may close the connection, or go silent, without
+    // replying: only an explicit error counts. The status shows what really happened.
+    match tokio::time::timeout(Duration::from_secs(2), s.request("ssap://system/turnOff", json!({}))).await {
+        Ok(Err(e @ (ssap::ReqError::Tv(_) | ssap::ReqError::NotSent(_)))) => Err(e.into()),
+        _ => Ok(PowerResult { mac, warning }),
+    }
 }
 
 #[tauri::command]
@@ -546,22 +590,28 @@ async fn power_off(state: State<'_, AppState>) -> Result<PowerResult, String> {
     do_power_off(&state).await
 }
 
-/// Captures the TV screen and saves the JPEG in Pictures\TV Screenshots.
+/// Error for a screenshot that could not be written. When *controlled folder access*
+/// blocks an app, Windows reports "access denied" or even "file not found".
+fn save_error(dir: &std::path::Path, e: std::io::Error) -> String {
+    use std::io::ErrorKind::{NotFound, PermissionDenied};
+    match e.kind() {
+        NotFound | PermissionDenied => i18n::tf("folder_blocked", &[("dir", &dir.display().to_string())]),
+        _ => e.to_string(),
+    }
+}
+
+/// Captures the TV screen and saves the JPEG in Downloads\TV Screenshots: unlike
+/// Pictures, Downloads is not protected by *controlled folder access* by default.
 /// Goes through the TV's capture service (SSAP), without SSH.
 #[tauri::command]
 async fn screenshot(app: AppHandle, state: State<'_, AppState>) -> Result<String, String> {
-    let reply = {
-        let mut s = state.ssap.lock().await;
-        let r = s
-            .request(
-                "ssap://tv/executeOneShot",
-                json!({ "path": "/tmp/tvtray.jpg", "method": "DISPLAY", "format": "JPEG",
-                        "width": 1920, "height": 1080 }),
-            )
-            .await;
-        sync_key(&state, &mut s)?;
-        r?
-    };
+    let reply = request(
+        &state,
+        "ssap://tv/executeOneShot",
+        json!({ "path": "/tmp/tvtray.jpg", "method": "DISPLAY", "format": "JPEG",
+                "width": 1920, "height": 1080 }),
+    )
+    .await?;
     let uri = reply["imageUri"]
         .as_str()
         .ok_or_else(|| i18n::t("tv_no_image"))?
@@ -572,13 +622,19 @@ async fn screenshot(app: AppHandle, state: State<'_, AppState>) -> Result<String
 
     let dir = app
         .path()
-        .picture_dir()
+        .download_dir()
         .map_err(|e| e.to_string())?
         .join("TV Screenshots");
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    fs::create_dir_all(&dir).map_err(|e| save_error(&dir, e))?;
     let file = dir.join(format!("tv-{}.jpg", capture::local_stamp()));
-    fs::write(&file, &bytes).map_err(|e| e.to_string())?;
+    fs::write(&file, &bytes).map_err(|e| save_error(&dir, e))?;
     Ok(file.display().to_string())
+}
+
+/// Explorer wants the quotes around the path only: with the whole argument quoted, as
+/// `Command::arg` does when there are spaces, it opens Documents instead.
+fn select_arg(p: &std::path::Path) -> String {
+    format!("/select,\"{}\"", p.display())
 }
 
 /// Shows a file in File Explorer.
@@ -588,8 +644,9 @@ fn reveal_file(path: String) -> Result<(), String> {
     if !p.is_file() {
         return Err(i18n::t("file_missing"));
     }
+    use std::os::windows::process::CommandExt;
     std::process::Command::new("explorer")
-        .arg(format!("/select,{}", p.display()))
+        .raw_arg(select_arg(&p))
         .spawn()
         .map(|_| ())
         .map_err(|e| e.to_string())
@@ -660,17 +717,14 @@ async fn send_file(app: AppHandle, state: State<'_, AppState>) -> Result<String,
     let local = discovery::local_ip_towards(tv_ip).ok_or_else(|| i18n::t("pc_ip_unknown"))?;
     let url = share::start(path, local)?;
 
-    let mut s = state.ssap.lock().await;
     // `system.launcher/open` with a PC address freezes the TV's browser: the browser is
     // launched explicitly instead, as in the case verified with the spike.
-    let r = s
-        .request(
-            "ssap://system.launcher/launch",
-            json!({ "id": "com.webos.app.browser", "params": { "target": url } }),
-        )
-        .await;
-    sync_key(&state, &mut s)?;
-    r?;
+    request(
+        &state,
+        "ssap://system.launcher/launch",
+        json!({ "id": "com.webos.app.browser", "params": { "target": url } }),
+    )
+    .await?;
     Ok(name)
 }
 
@@ -702,15 +756,12 @@ async fn tv_pointer(
 ) -> Result<(), String> {
     // Clamped values: an anomalous movement must not be able to flood the TV.
     let (dx, dy) = (dx.unwrap_or(0).clamp(-200, 200), dy.unwrap_or(0).clamp(-200, 200));
-    let mut s = state.ssap.lock().await;
-    let res = match kind.as_str() {
-        "move" => s.pointer_move(dx, dy).await,
-        "click" => s.pointer_click().await,
-        "scroll" => s.pointer_scroll(dy).await,
+    match kind.as_str() {
+        "move" => on_tv(&state, |s| async move { s.pointer_move(dx, dy).await }).await,
+        "click" => on_tv(&state, |s| async move { s.pointer_click().await }).await,
+        "scroll" => on_tv(&state, |s| async move { s.pointer_scroll(dy).await }).await,
         _ => Err(i18n::t("pointer_invalid")),
-    };
-    sync_key(&state, &mut s)?;
-    res
+    }
 }
 
 fn parse_mac(text: &str) -> Result<[u8; 6], String> {
@@ -762,7 +813,17 @@ fn wake(state: State<'_, AppState>) -> Result<(), String> {
             sent |= sock.send_to(&packet, (t.as_str(), port)).is_ok();
         }
     }
-    if sent { Ok(()) } else { Err(i18n::t("wol_failed")) }
+    if !sent {
+        return Err(i18n::t("wol_failed"));
+    }
+    state.monitor.set_waking(true);
+    Ok(())
+}
+
+/// Last known status of the TV in use; changes arrive as `tv-status` events.
+#[tauri::command]
+fn get_status(state: State<'_, AppState>) -> monitor::Status {
+    state.monitor.status()
 }
 
 // ---------------------------------------------------------------- panel next to the tray
@@ -809,6 +870,7 @@ fn show_panel(app: &AppHandle, rect: Option<Rect>) {
     // without this the panel's text boxes do not receive keys.
     let webview: &tauri::Webview = w.as_ref();
     let _ = webview.set_focus();
+    app.state::<AppState>().monitor.kick();
 }
 
 fn toggle_panel(app: &AppHandle, rect: Rect) {
@@ -861,7 +923,9 @@ fn main() {
                 ssap: tokio::sync::Mutex::new(s),
                 cfg: Mutex::new(cfg),
                 file,
+                monitor: monitor::Shared::default(),
             });
+            tauri::async_runtime::spawn(monitor::run(app.handle().clone()));
             if rewrite {
                 // migration: old single-TV format, or a plain-text key to encrypt
                 let _ = app.state::<AppState>().persist();
@@ -925,7 +989,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             get_config, save_config, pair, tv_request, tv_button, wake, power_off, discover_tvs, unpair,
-            add_tv, select_tv, reachable_tvs, tv_pointer, get_autostart, set_autostart, screenshot, reveal_file, send_file, set_language
+            add_tv, select_tv, reachable_tvs, tv_pointer, get_autostart, set_autostart, screenshot, reveal_file, send_file, set_language,
+            get_status
         ])
         .run(tauri::generate_context!())
         .expect("error while starting the app");
@@ -942,6 +1007,29 @@ mod tests {
         let out = load_config(&file);
         let _ = fs::remove_file(&file);
         out
+    }
+
+    #[test]
+    fn explorer_gets_only_the_path_quoted() {
+        let p = std::path::Path::new(r"C:\TV Screenshots\tv 1.jpg");
+        assert_eq!(select_arg(p), r#"/select,"C:\TV Screenshots\tv 1.jpg""#);
+    }
+
+    /// Opens a real Explorer window: run by hand with the file in `TVTRAY_REVEAL`.
+    #[test]
+    #[ignore]
+    fn live_reveal() {
+        reveal_file(std::env::var("TVTRAY_REVEAL").unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_blocked_folder_is_named_in_the_error() {
+        use std::io::{Error, ErrorKind};
+        let dir = std::path::Path::new("D:/shots");
+        for kind in [ErrorKind::NotFound, ErrorKind::PermissionDenied] {
+            assert!(save_error(dir, Error::from(kind)).contains("D:/shots"));
+        }
+        assert_eq!(save_error(dir, Error::other("disk full")), "disk full");
     }
 
     #[test]

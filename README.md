@@ -54,7 +54,7 @@ the TV. It uses the TV's local control protocol (SSAP, port 3001).
   and right button = back; *Esc* gives the cursor back.
 - **Text:** the PC keyboard types into the active text field on the TV.
 - **On-screen message:** shows a notification on the TV.
-- **Screenshot:** saves the TV screen to `Pictures\TV Screenshots`.
+- **Screenshot:** saves the TV screen to `Downloads\TV Screenshots`.
 - **Send image:** shows a JPG or PNG from the PC in the TV's browser. The image is resized to
   1920×1080 before sending; the original is not touched.
 - **Language:** English and Italian, selectable in Settings (follows Windows by default).
